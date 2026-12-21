@@ -1,0 +1,332 @@
+// use prisma-8
+// Bhojan Connector — Prisma Contract Schema
+// This is the Prisma 8 contract source (PSL). Edit this file, then run `prisma contract emit`.
+
+// ============================================
+// CORE MODELS
+// ============================================
+
+model User {
+  id            String    @id @onCreate(uuid())
+  email         String    @unique
+  passwordHash  String
+  firstName     String?
+  lastName      String?
+  phone         String?
+  avatarUrl     String?
+  isActive      Boolean   @default(true)
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @onCreate(now())
+  updatedAt     DateTime  @onUpdate(now())
+
+  restaurantMembers RestaurantMember[]
+  refreshTokens   RefreshToken[]
+
+  @@index([email])
+  @@index([isActive])
+}
+
+model RefreshToken {
+  id        String   @id @onCreate(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @onCreate(now())
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([token])
+}
+
+// ============================================
+// RESTAURANT & MEMBERSHIP
+// ============================================
+
+model Restaurant {
+  id          String   @id @onCreate(uuid())
+  name        String
+  slug        String   @unique
+  description String?
+  address     String?
+  phone       String?
+  email       String?
+  timezone    String   @default("UTC")
+  currency    String   @default("INR")
+  isActive    Boolean  @default(true)
+  settings    Json?
+  createdAt   DateTime @onCreate(now())
+  updatedAt   DateTime @onUpdate(now())
+
+  members      RestaurantMember[]
+  integrations Integration[]
+  orders       ExternalOrder[]
+  webhooks     WebhookEndpoint[]
+  menuMappings MenuMapping[]
+
+  @@index([slug])
+  @@index([isActive])
+}
+
+model RestaurantMember {
+  id            String            @id @onCreate(uuid())
+  restaurantId  String
+  restaurant    Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role          RestaurantRole    @default(STAFF)
+  permissions   Json?
+  joinedAt      DateTime          @onCreate(now())
+  leftAt        DateTime?
+
+  @@unique([restaurantId, userId])
+  @@index([userId])
+  @@index([restaurantId, role])
+}
+
+enum RestaurantRole {
+  OWNER
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+// ============================================
+// INTEGRATIONS
+// ============================================
+
+model Integration {
+  id              String            @id @onCreate(uuid())
+  restaurantId    String
+  restaurant      Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  platform        IntegrationPlatform
+  platformId      String
+  name            String
+  status          IntegrationStatus @default(PENDING)
+  config          Json?
+  credentials     IntegrationCredential?
+  lastSyncAt      DateTime?
+  errorMessage    String?
+  createdAt       DateTime          @onCreate(now())
+  updatedAt       DateTime          @onUpdate(now())
+
+  orders          ExternalOrder[]
+  webhooks        WebhookEndpoint[]
+
+  @@unique([restaurantId, platform, platformId])
+  @@index([restaurantId, status])
+  @@index([platform])
+}
+
+model IntegrationCredential {
+  id            String   @id @onCreate(uuid())
+  integrationId String   @unique
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  encryptedData String
+  iv            String
+  authTag       String
+  keyVersion    Int      @default(1)
+  createdAt     DateTime @onCreate(now())
+  updatedAt     DateTime @onUpdate(now())
+}
+
+enum IntegrationPlatform {
+  ZOMATO
+  SWIGGY
+  UBEREATS
+  DOORDASH
+  GRUBHUB
+  TALABAT
+  DELIVEROO
+  CUSTOM
+}
+
+enum IntegrationStatus {
+  PENDING
+  ACTIVE
+  SYNCING
+  ERROR
+  DISABLED
+  REVOKED
+}
+
+// ============================================
+// ORDERS
+// ============================================
+
+model ExternalOrder {
+  id                String        @id @onCreate(uuid())
+  integrationId     String
+  integration       Integration   @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  restaurantId      String
+  restaurant        Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  externalOrderId   String
+  internalOrderId   String?       @unique
+  status            OrderStatus   @default(RECEIVED)
+  source            OrderSource
+  customer          Json
+  items             Json
+  pricing           Json
+  delivery          Json?
+  payment           Json?
+  platformMetadata  Json?
+  receivedAt        DateTime      @onCreate(now())
+  acknowledgedAt    DateTime?
+  completedAt       DateTime?
+  cancelledAt       DateTime?
+  cancelReason      String?
+  createdAt         DateTime      @onCreate(now())
+  updatedAt         DateTime      @onUpdate(now())
+
+  events            OrderEvent[]
+
+  @@unique([integrationId, externalOrderId])
+  @@index([restaurantId, status])
+  @@index([restaurantId, receivedAt])
+  @@index([internalOrderId])
+  @@index([status])
+}
+
+model OrderEvent {
+  id             String       @id @onCreate(uuid())
+  orderId        String
+  order          ExternalOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type           OrderEventType
+  payload        Json
+  previousStatus OrderStatus?
+  newStatus      OrderStatus?
+  createdAt      DateTime     @onCreate(now())
+
+  @@index([orderId, createdAt])
+  @@index([type])
+}
+
+enum OrderStatus {
+  RECEIVED
+  ACKNOWLEDGED
+  PREPARING
+  READY_FOR_PICKUP
+  OUT_FOR_DELIVERY
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  REFUNDED
+  FAILED
+}
+
+enum OrderSource {
+  ZOMATO
+  SWIGGY
+  UBEREATS
+  DOORDASH
+  GRUBHUB
+  TALABAT
+  DELIVEROO
+  CUSTOM
+  MANUAL
+}
+
+enum OrderEventType {
+  ORDER_RECEIVED
+  ORDER_ACKNOWLEDGED
+  STATUS_CHANGED
+  ITEM_UPDATED
+  PAYMENT_RECEIVED
+  DELIVERY_ASSIGNED
+  DELIVERY_STARTED
+  DELIVERY_COMPLETED
+  ORDER_CANCELLED
+  ORDER_REFUNDED
+  ERROR
+}
+
+// ============================================
+// WEBHOOKS
+// ============================================
+
+model WebhookEndpoint {
+  id            String            @id @onCreate(uuid())
+  restaurantId  String
+  restaurant    Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  integrationId String?
+  integration   Integration?      @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  url           String
+  secret        String
+  events        WebhookEvent[]
+  isActive      Boolean           @default(true)
+  retryCount    Int               @default(0)
+  maxRetries    Int               @default(5)
+  timeoutMs     Int               @default(10000)
+  createdAt     DateTime          @onCreate(now())
+  updatedAt     DateTime          @onUpdate(now())
+
+  deliveries    WebhookDelivery[]
+
+  @@index([restaurantId, isActive])
+  @@index([integrationId])
+}
+
+model WebhookDelivery {
+  id              String              @id @onCreate(uuid())
+  endpointId      String
+  endpoint        WebhookEndpoint     @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  eventType       WebhookEvent
+  payload         Json
+  responseStatus  Int?
+  responseBody    String?
+  attempt         Int                 @default(1)
+  status          WebhookDeliveryStatus @default(PENDING)
+  errorMessage    String?
+  nextRetryAt     DateTime?
+  deliveredAt     DateTime?
+  createdAt       DateTime            @onCreate(now())
+  updatedAt       DateTime            @onUpdate(now())
+
+  @@index([endpointId, status])
+  @@index([nextRetryAt])
+  @@index([eventType])
+}
+
+enum WebhookEvent {
+  ORDER_CREATED
+  ORDER_UPDATED
+  ORDER_CANCELLED
+  ORDER_REFUNDED
+  PAYMENT_RECEIVED
+  DELIVERY_STATUS_CHANGED
+  MENU_UPDATED
+  RESTAURANT_UPDATED
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+  EXHAUSTED
+}
+
+// ============================================
+// MENU MAPPING
+// ============================================
+
+model MenuMapping {
+  id              String   @id @onCreate(uuid())
+  restaurantId    String
+  restaurant      Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  integrationId   String
+  integration     Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  externalItemId  String
+  externalItemName String
+  internalItemId  String?
+  internalItemName String?
+  modifiers       Json?
+  isActive        Boolean  @default(true)
+  lastSyncedAt    DateTime?
+  createdAt       DateTime @onCreate(now())
+  updatedAt       DateTime @onUpdate(now())
+
+  @@unique([integrationId, externalItemId])
+  @@index([restaurantId, isActive])
+  @@index([integrationId, isActive])
+}

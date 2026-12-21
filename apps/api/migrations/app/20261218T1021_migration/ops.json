@@ -1,0 +1,3058 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.ExternalOrder",
+    "label": "Create table \"ExternalOrder\"",
+    "summary": "Creates table \"ExternalOrder\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ExternalOrder"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ExternalOrder\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ExternalOrder\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ExternalOrder\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ExternalOrder\"",
+        "sql": "CREATE TABLE \"public\".\"ExternalOrder\" (\n  \"acknowledgedAt\" timestamptz(3),\n  \"cancelReason\" text,\n  \"cancelledAt\" timestamptz(3),\n  \"completedAt\" timestamptz(3),\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"customer\" json NOT NULL,\n  \"delivery\" json,\n  \"externalOrderId\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"integrationId\" text NOT NULL,\n  \"internalOrderId\" text,\n  \"items\" json NOT NULL,\n  \"payment\" json,\n  \"platformMetadata\" json,\n  \"pricing\" json NOT NULL,\n  \"receivedAt\" timestamptz(3) NOT NULL,\n  \"restaurantId\" text NOT NULL,\n  \"source\" text NOT NULL,\n  \"status\" text DEFAULT 'RECEIVED' NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ExternalOrder_source_check_e920fe1a\" CHECK (\"source\" IN ('ZOMATO', 'SWIGGY', 'UBEREATS', 'DOORDASH', 'GRUBHUB', 'TALABAT', 'DELIVEROO', 'CUSTOM', 'MANUAL')),\n  CONSTRAINT \"ExternalOrder_status_check_9d662fb4\" CHECK (\"status\" IN ('RECEIVED', 'ACKNOWLEDGED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED', 'CANCELLED', 'REFUNDED', 'FAILED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ExternalOrder\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ExternalOrder\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ExternalOrder\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Integration",
+    "label": "Create table \"Integration\"",
+    "summary": "Creates table \"Integration\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Integration"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Integration\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Integration\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Integration\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Integration\"",
+        "sql": "CREATE TABLE \"public\".\"Integration\" (\n  \"config\" json,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"errorMessage\" text,\n  \"id\" text NOT NULL,\n  \"lastSyncAt\" timestamptz(3),\n  \"name\" text NOT NULL,\n  \"platform\" text NOT NULL,\n  \"platformId\" text NOT NULL,\n  \"restaurantId\" text NOT NULL,\n  \"status\" text DEFAULT 'PENDING' NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"Integration_platform_check_2bfdf088\" CHECK (\"platform\" IN ('ZOMATO', 'SWIGGY', 'UBEREATS', 'DOORDASH', 'GRUBHUB', 'TALABAT', 'DELIVEROO', 'CUSTOM')),\n  CONSTRAINT \"Integration_status_check_e311d588\" CHECK (\"status\" IN ('PENDING', 'ACTIVE', 'SYNCING', 'ERROR', 'DISABLED', 'REVOKED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Integration\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Integration\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Integration\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.IntegrationCredential",
+    "label": "Create table \"IntegrationCredential\"",
+    "summary": "Creates table \"IntegrationCredential\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "IntegrationCredential"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"IntegrationCredential\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"IntegrationCredential\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"IntegrationCredential\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"IntegrationCredential\"",
+        "sql": "CREATE TABLE \"public\".\"IntegrationCredential\" (\n  \"authTag\" text NOT NULL,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"encryptedData\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"integrationId\" text NOT NULL,\n  \"iv\" text NOT NULL,\n  \"keyVersion\" int4 DEFAULT 1 NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"IntegrationCredential\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"IntegrationCredential\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"IntegrationCredential\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.MenuMapping",
+    "label": "Create table \"MenuMapping\"",
+    "summary": "Creates table \"MenuMapping\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "MenuMapping"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"MenuMapping\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"MenuMapping\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"MenuMapping\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"MenuMapping\"",
+        "sql": "CREATE TABLE \"public\".\"MenuMapping\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"externalItemId\" text NOT NULL,\n  \"externalItemName\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"integrationId\" text NOT NULL,\n  \"internalItemId\" text,\n  \"internalItemName\" text,\n  \"isActive\" bool DEFAULT true NOT NULL,\n  \"lastSyncedAt\" timestamptz(3),\n  \"modifiers\" json,\n  \"restaurantId\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"MenuMapping\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"MenuMapping\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"MenuMapping\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.OrderEvent",
+    "label": "Create table \"OrderEvent\"",
+    "summary": "Creates table \"OrderEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "OrderEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"OrderEvent\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"OrderEvent\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"OrderEvent\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"OrderEvent\"",
+        "sql": "CREATE TABLE \"public\".\"OrderEvent\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" text NOT NULL,\n  \"newStatus\" text,\n  \"orderId\" text NOT NULL,\n  \"payload\" json NOT NULL,\n  \"previousStatus\" text,\n  \"type\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"OrderEvent_newStatus_check_bec413bc\" CHECK (\"newStatus\" IN ('RECEIVED', 'ACKNOWLEDGED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED', 'CANCELLED', 'REFUNDED', 'FAILED')),\n  CONSTRAINT \"OrderEvent_previousStatus_check_6e5727ff\" CHECK (\"previousStatus\" IN ('RECEIVED', 'ACKNOWLEDGED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED', 'CANCELLED', 'REFUNDED', 'FAILED')),\n  CONSTRAINT \"OrderEvent_type_check_467cb48b\" CHECK (\"type\" IN ('ORDER_RECEIVED', 'ORDER_ACKNOWLEDGED', 'STATUS_CHANGED', 'ITEM_UPDATED', 'PAYMENT_RECEIVED', 'DELIVERY_ASSIGNED', 'DELIVERY_STARTED', 'DELIVERY_COMPLETED', 'ORDER_CANCELLED', 'ORDER_REFUNDED', 'ERROR'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"OrderEvent\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"OrderEvent\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"OrderEvent\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.RefreshToken",
+    "label": "Create table \"RefreshToken\"",
+    "summary": "Creates table \"RefreshToken\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "RefreshToken"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"RefreshToken\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RefreshToken\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"RefreshToken\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"RefreshToken\"",
+        "sql": "CREATE TABLE \"public\".\"RefreshToken\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"id\" text NOT NULL,\n  \"revokedAt\" timestamptz(3),\n  \"token\" text NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"RefreshToken\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"RefreshToken\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"RefreshToken\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Restaurant",
+    "label": "Create table \"Restaurant\"",
+    "summary": "Creates table \"Restaurant\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Restaurant"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Restaurant\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Restaurant\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Restaurant\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Restaurant\"",
+        "sql": "CREATE TABLE \"public\".\"Restaurant\" (\n  \"address\" text,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"currency\" text DEFAULT 'INR' NOT NULL,\n  \"description\" text,\n  \"email\" text,\n  \"id\" text NOT NULL,\n  \"isActive\" bool DEFAULT true NOT NULL,\n  \"name\" text NOT NULL,\n  \"phone\" text,\n  \"settings\" json,\n  \"slug\" text NOT NULL,\n  \"timezone\" text DEFAULT 'UTC' NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Restaurant\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Restaurant\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Restaurant\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.RestaurantMember",
+    "label": "Create table \"RestaurantMember\"",
+    "summary": "Creates table \"RestaurantMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "RestaurantMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"RestaurantMember\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RestaurantMember\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"RestaurantMember\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"RestaurantMember\"",
+        "sql": "CREATE TABLE \"public\".\"RestaurantMember\" (\n  \"id\" text NOT NULL,\n  \"joinedAt\" timestamptz(3) NOT NULL,\n  \"leftAt\" timestamptz(3),\n  \"permissions\" json,\n  \"restaurantId\" text NOT NULL,\n  \"role\" text DEFAULT 'STAFF' NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"RestaurantMember_role_check_8ecc47aa\" CHECK (\"role\" IN ('OWNER', 'ADMIN', 'MANAGER', 'STAFF'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"RestaurantMember\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"RestaurantMember\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"RestaurantMember\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.User",
+    "label": "Create table \"User\"",
+    "summary": "Creates table \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"User\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"User\"",
+        "sql": "CREATE TABLE \"public\".\"User\" (\n  \"avatarUrl\" text,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"email\" text NOT NULL,\n  \"firstName\" text,\n  \"id\" text NOT NULL,\n  \"isActive\" bool DEFAULT true NOT NULL,\n  \"lastLoginAt\" timestamptz(3),\n  \"lastName\" text,\n  \"passwordHash\" text NOT NULL,\n  \"phone\" text,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"User\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"User\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"User\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.WebhookDelivery",
+    "label": "Create table \"WebhookDelivery\"",
+    "summary": "Creates table \"WebhookDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "WebhookDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"WebhookDelivery\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookDelivery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"WebhookDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"WebhookDelivery\"",
+        "sql": "CREATE TABLE \"public\".\"WebhookDelivery\" (\n  \"attempt\" int4 DEFAULT 1 NOT NULL,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"deliveredAt\" timestamptz(3),\n  \"endpointId\" text NOT NULL,\n  \"errorMessage\" text,\n  \"eventType\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"nextRetryAt\" timestamptz(3),\n  \"payload\" json NOT NULL,\n  \"responseBody\" text,\n  \"responseStatus\" int4,\n  \"status\" text DEFAULT 'PENDING' NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"WebhookDelivery_eventType_check_c6239b0b\" CHECK (\"eventType\" IN ('ORDER_CREATED', 'ORDER_UPDATED', 'ORDER_CANCELLED', 'ORDER_REFUNDED', 'PAYMENT_RECEIVED', 'DELIVERY_STATUS_CHANGED', 'MENU_UPDATED', 'RESTAURANT_UPDATED')),\n  CONSTRAINT \"WebhookDelivery_status_check_68362cef\" CHECK (\"status\" IN ('PENDING', 'DELIVERED', 'FAILED', 'EXHAUSTED'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"WebhookDelivery\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookDelivery\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"WebhookDelivery\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.WebhookEndpoint",
+    "label": "Create table \"WebhookEndpoint\"",
+    "summary": "Creates table \"WebhookEndpoint\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "WebhookEndpoint"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"WebhookEndpoint\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookEndpoint\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"WebhookEndpoint\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"WebhookEndpoint\"",
+        "sql": "CREATE TABLE \"public\".\"WebhookEndpoint\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"events\" text[] NOT NULL,\n  \"id\" text NOT NULL,\n  \"integrationId\" text,\n  \"isActive\" bool DEFAULT true NOT NULL,\n  \"maxRetries\" int4 DEFAULT 5 NOT NULL,\n  \"restaurantId\" text NOT NULL,\n  \"retryCount\" int4 DEFAULT 0 NOT NULL,\n  \"secret\" text NOT NULL,\n  \"timeoutMs\" int4 DEFAULT 10000 NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"url\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"WebhookEndpoint_events_check_ce00385e\" CHECK (array_remove(\"events\", NULL) <@ '{\"ORDER_CREATED\",\"ORDER_UPDATED\",\"ORDER_CANCELLED\",\"ORDER_REFUNDED\",\"PAYMENT_RECEIVED\",\"DELIVERY_STATUS_CHANGED\",\"MENU_UPDATED\",\"RESTAURANT_UPDATED\"}'),\n  CONSTRAINT \"WebhookEndpoint_events_elem_not_null_3fea1ac8\" CHECK (array_position(\"events\", NULL) IS NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"WebhookEndpoint\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookEndpoint\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"WebhookEndpoint\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.ExternalOrder.ExternalOrder_integrationId_externalOrderId_key",
+    "label": "Add unique constraint on \"ExternalOrder\" (integrationId, externalOrderId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "ExternalOrder_integrationId_externalOrderId_key",
+        "table": "ExternalOrder"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ExternalOrder_integrationId_externalOrderId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ExternalOrder_integrationId_externalOrderId_key",
+          "public",
+          "\"public\".\"ExternalOrder\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ExternalOrder_integrationId_externalOrderId_key\" on \"ExternalOrder\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"ExternalOrder_integrationId_externalOrderId_key\"",
+        "sql": "ALTER TABLE \"public\".\"ExternalOrder\" ADD CONSTRAINT \"ExternalOrder_integrationId_externalOrderId_key\" UNIQUE (\"integrationId\", \"externalOrderId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"ExternalOrder_integrationId_externalOrderId_key\" exists on (integrationId, externalOrderId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "ExternalOrder_integrationId_externalOrderId_key",
+          "public",
+          "\"public\".\"ExternalOrder\"",
+          "u",
+          "[\"integrationId\",\"externalOrderId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.ExternalOrder.ExternalOrder_internalOrderId_key",
+    "label": "Add unique constraint on \"ExternalOrder\" (internalOrderId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "ExternalOrder_internalOrderId_key",
+        "table": "ExternalOrder"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ExternalOrder_internalOrderId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ExternalOrder_internalOrderId_key",
+          "public",
+          "\"public\".\"ExternalOrder\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ExternalOrder_internalOrderId_key\" on \"ExternalOrder\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"ExternalOrder_internalOrderId_key\"",
+        "sql": "ALTER TABLE \"public\".\"ExternalOrder\" ADD CONSTRAINT \"ExternalOrder_internalOrderId_key\" UNIQUE (\"internalOrderId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"ExternalOrder_internalOrderId_key\" exists on (internalOrderId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "ExternalOrder_internalOrderId_key",
+          "public",
+          "\"public\".\"ExternalOrder\"",
+          "u",
+          "[\"internalOrderId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Integration.Integration_restaurantId_platform_platformId_key",
+    "label": "Add unique constraint on \"Integration\" (restaurantId, platform, platformId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Integration_restaurantId_platform_platformId_key",
+        "table": "Integration"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Integration_restaurantId_platform_platformId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Integration_restaurantId_platform_platformId_key",
+          "public",
+          "\"public\".\"Integration\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Integration_restaurantId_platform_platformId_key\" on \"Integration\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Integration_restaurantId_platform_platformId_key\"",
+        "sql": "ALTER TABLE \"public\".\"Integration\" ADD CONSTRAINT \"Integration_restaurantId_platform_platformId_key\" UNIQUE (\"restaurantId\", \"platform\", \"platformId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Integration_restaurantId_platform_platformId_key\" exists on (restaurantId, platform, platformId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Integration_restaurantId_platform_platformId_key",
+          "public",
+          "\"public\".\"Integration\"",
+          "u",
+          "[\"restaurantId\",\"platform\",\"platformId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.IntegrationCredential.IntegrationCredential_integrationId_key",
+    "label": "Add unique constraint on \"IntegrationCredential\" (integrationId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "IntegrationCredential_integrationId_key",
+        "table": "IntegrationCredential"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"IntegrationCredential_integrationId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IntegrationCredential_integrationId_key",
+          "public",
+          "\"public\".\"IntegrationCredential\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"IntegrationCredential_integrationId_key\" on \"IntegrationCredential\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"IntegrationCredential_integrationId_key\"",
+        "sql": "ALTER TABLE \"public\".\"IntegrationCredential\" ADD CONSTRAINT \"IntegrationCredential_integrationId_key\" UNIQUE (\"integrationId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"IntegrationCredential_integrationId_key\" exists on (integrationId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "IntegrationCredential_integrationId_key",
+          "public",
+          "\"public\".\"IntegrationCredential\"",
+          "u",
+          "[\"integrationId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.MenuMapping.MenuMapping_integrationId_externalItemId_key",
+    "label": "Add unique constraint on \"MenuMapping\" (integrationId, externalItemId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "MenuMapping_integrationId_externalItemId_key",
+        "table": "MenuMapping"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"MenuMapping_integrationId_externalItemId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "MenuMapping_integrationId_externalItemId_key",
+          "public",
+          "\"public\".\"MenuMapping\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"MenuMapping_integrationId_externalItemId_key\" on \"MenuMapping\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"MenuMapping_integrationId_externalItemId_key\"",
+        "sql": "ALTER TABLE \"public\".\"MenuMapping\" ADD CONSTRAINT \"MenuMapping_integrationId_externalItemId_key\" UNIQUE (\"integrationId\", \"externalItemId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"MenuMapping_integrationId_externalItemId_key\" exists on (integrationId, externalItemId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "MenuMapping_integrationId_externalItemId_key",
+          "public",
+          "\"public\".\"MenuMapping\"",
+          "u",
+          "[\"integrationId\",\"externalItemId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.RefreshToken.RefreshToken_token_key",
+    "label": "Add unique constraint on \"RefreshToken\" (token)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "RefreshToken_token_key",
+        "table": "RefreshToken"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"RefreshToken_token_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "RefreshToken_token_key",
+          "public",
+          "\"public\".\"RefreshToken\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"RefreshToken_token_key\" on \"RefreshToken\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"RefreshToken_token_key\"",
+        "sql": "ALTER TABLE \"public\".\"RefreshToken\" ADD CONSTRAINT \"RefreshToken_token_key\" UNIQUE (\"token\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"RefreshToken_token_key\" exists on (token)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "RefreshToken_token_key",
+          "public",
+          "\"public\".\"RefreshToken\"",
+          "u",
+          "[\"token\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Restaurant.Restaurant_slug_key",
+    "label": "Add unique constraint on \"Restaurant\" (slug)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Restaurant_slug_key",
+        "table": "Restaurant"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Restaurant_slug_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Restaurant_slug_key",
+          "public",
+          "\"public\".\"Restaurant\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Restaurant_slug_key\" on \"Restaurant\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Restaurant_slug_key\"",
+        "sql": "ALTER TABLE \"public\".\"Restaurant\" ADD CONSTRAINT \"Restaurant_slug_key\" UNIQUE (\"slug\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Restaurant_slug_key\" exists on (slug)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Restaurant_slug_key",
+          "public",
+          "\"public\".\"Restaurant\"",
+          "u",
+          "[\"slug\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.RestaurantMember.RestaurantMember_restaurantId_userId_key",
+    "label": "Add unique constraint on \"RestaurantMember\" (restaurantId, userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "RestaurantMember_restaurantId_userId_key",
+        "table": "RestaurantMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"RestaurantMember_restaurantId_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "RestaurantMember_restaurantId_userId_key",
+          "public",
+          "\"public\".\"RestaurantMember\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"RestaurantMember_restaurantId_userId_key\" on \"RestaurantMember\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"RestaurantMember_restaurantId_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"RestaurantMember\" ADD CONSTRAINT \"RestaurantMember_restaurantId_userId_key\" UNIQUE (\"restaurantId\", \"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"RestaurantMember_restaurantId_userId_key\" exists on (restaurantId, userId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "RestaurantMember_restaurantId_userId_key",
+          "public",
+          "\"public\".\"RestaurantMember\"",
+          "u",
+          "[\"restaurantId\",\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.User.User_email_key",
+    "label": "Add unique constraint on \"User\" (email)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "User_email_key",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"User_email_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "User_email_key",
+          "public",
+          "\"public\".\"User\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"User_email_key\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"User_email_key\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD CONSTRAINT \"User_email_key\" UNIQUE (\"email\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"User_email_key\" exists on (email)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "User_email_key",
+          "public",
+          "\"public\".\"User\"",
+          "u",
+          "[\"email\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ExternalOrder.ExternalOrder_integrationId_idx_c1110add",
+    "label": "Create index \"ExternalOrder_integrationId_idx_c1110add\" on \"ExternalOrder\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ExternalOrder_integrationId_idx_c1110add",
+        "table": "ExternalOrder"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ExternalOrder_integrationId_idx_c1110add\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ExternalOrder_integrationId_idx_c1110add\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ExternalOrder_integrationId_idx_c1110add\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ExternalOrder_integrationId_idx_c1110add\"",
+        "sql": "CREATE INDEX \"ExternalOrder_integrationId_idx_c1110add\" ON \"public\".\"ExternalOrder\" (\"integrationId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ExternalOrder_integrationId_idx_c1110add\" exists on \"ExternalOrder\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ExternalOrder_integrationId_idx_c1110add\"",
+          "i",
+          "I",
+          "\"public\".\"ExternalOrder\"",
+          "btree",
+          "[\"integrationId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ExternalOrder.ExternalOrder_restaurantId_idx_cf3ee7d0",
+    "label": "Create index \"ExternalOrder_restaurantId_idx_cf3ee7d0\" on \"ExternalOrder\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ExternalOrder_restaurantId_idx_cf3ee7d0",
+        "table": "ExternalOrder"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ExternalOrder_restaurantId_idx_cf3ee7d0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ExternalOrder_restaurantId_idx_cf3ee7d0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ExternalOrder_restaurantId_idx_cf3ee7d0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ExternalOrder_restaurantId_idx_cf3ee7d0\"",
+        "sql": "CREATE INDEX \"ExternalOrder_restaurantId_idx_cf3ee7d0\" ON \"public\".\"ExternalOrder\" (\"restaurantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ExternalOrder_restaurantId_idx_cf3ee7d0\" exists on \"ExternalOrder\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ExternalOrder_restaurantId_idx_cf3ee7d0\"",
+          "i",
+          "I",
+          "\"public\".\"ExternalOrder\"",
+          "btree",
+          "[\"restaurantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ExternalOrder.ExternalOrder_restaurantId_receivedAt_idx_e179218a",
+    "label": "Create index \"ExternalOrder_restaurantId_receivedAt_idx_e179218a\" on \"ExternalOrder\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ExternalOrder_restaurantId_receivedAt_idx_e179218a",
+        "table": "ExternalOrder"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ExternalOrder_restaurantId_receivedAt_idx_e179218a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ExternalOrder_restaurantId_receivedAt_idx_e179218a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ExternalOrder_restaurantId_receivedAt_idx_e179218a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ExternalOrder_restaurantId_receivedAt_idx_e179218a\"",
+        "sql": "CREATE INDEX \"ExternalOrder_restaurantId_receivedAt_idx_e179218a\" ON \"public\".\"ExternalOrder\" (\"restaurantId\", \"receivedAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ExternalOrder_restaurantId_receivedAt_idx_e179218a\" exists on \"ExternalOrder\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ExternalOrder_restaurantId_receivedAt_idx_e179218a\"",
+          "i",
+          "I",
+          "\"public\".\"ExternalOrder\"",
+          "btree",
+          "[\"restaurantId\",\"receivedAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ExternalOrder.ExternalOrder_restaurantId_status_idx_a6df7642",
+    "label": "Create index \"ExternalOrder_restaurantId_status_idx_a6df7642\" on \"ExternalOrder\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ExternalOrder_restaurantId_status_idx_a6df7642",
+        "table": "ExternalOrder"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ExternalOrder_restaurantId_status_idx_a6df7642\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ExternalOrder_restaurantId_status_idx_a6df7642\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ExternalOrder_restaurantId_status_idx_a6df7642\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ExternalOrder_restaurantId_status_idx_a6df7642\"",
+        "sql": "CREATE INDEX \"ExternalOrder_restaurantId_status_idx_a6df7642\" ON \"public\".\"ExternalOrder\" (\"restaurantId\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ExternalOrder_restaurantId_status_idx_a6df7642\" exists on \"ExternalOrder\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ExternalOrder_restaurantId_status_idx_a6df7642\"",
+          "i",
+          "I",
+          "\"public\".\"ExternalOrder\"",
+          "btree",
+          "[\"restaurantId\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ExternalOrder.ExternalOrder_status_idx_e98638ab",
+    "label": "Create index \"ExternalOrder_status_idx_e98638ab\" on \"ExternalOrder\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ExternalOrder_status_idx_e98638ab",
+        "table": "ExternalOrder"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ExternalOrder_status_idx_e98638ab\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ExternalOrder_status_idx_e98638ab\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ExternalOrder_status_idx_e98638ab\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ExternalOrder_status_idx_e98638ab\"",
+        "sql": "CREATE INDEX \"ExternalOrder_status_idx_e98638ab\" ON \"public\".\"ExternalOrder\" (\"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ExternalOrder_status_idx_e98638ab\" exists on \"ExternalOrder\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ExternalOrder_status_idx_e98638ab\"",
+          "i",
+          "I",
+          "\"public\".\"ExternalOrder\"",
+          "btree",
+          "[\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Integration.Integration_platform_idx_b8f7b2d3",
+    "label": "Create index \"Integration_platform_idx_b8f7b2d3\" on \"Integration\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Integration_platform_idx_b8f7b2d3",
+        "table": "Integration"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Integration_platform_idx_b8f7b2d3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Integration_platform_idx_b8f7b2d3\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Integration_platform_idx_b8f7b2d3\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Integration_platform_idx_b8f7b2d3\"",
+        "sql": "CREATE INDEX \"Integration_platform_idx_b8f7b2d3\" ON \"public\".\"Integration\" (\"platform\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Integration_platform_idx_b8f7b2d3\" exists on \"Integration\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Integration_platform_idx_b8f7b2d3\"",
+          "i",
+          "I",
+          "\"public\".\"Integration\"",
+          "btree",
+          "[\"platform\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Integration.Integration_restaurantId_idx_cf3ee7d0",
+    "label": "Create index \"Integration_restaurantId_idx_cf3ee7d0\" on \"Integration\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Integration_restaurantId_idx_cf3ee7d0",
+        "table": "Integration"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Integration_restaurantId_idx_cf3ee7d0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Integration_restaurantId_idx_cf3ee7d0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Integration_restaurantId_idx_cf3ee7d0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Integration_restaurantId_idx_cf3ee7d0\"",
+        "sql": "CREATE INDEX \"Integration_restaurantId_idx_cf3ee7d0\" ON \"public\".\"Integration\" (\"restaurantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Integration_restaurantId_idx_cf3ee7d0\" exists on \"Integration\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Integration_restaurantId_idx_cf3ee7d0\"",
+          "i",
+          "I",
+          "\"public\".\"Integration\"",
+          "btree",
+          "[\"restaurantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Integration.Integration_restaurantId_status_idx_a6df7642",
+    "label": "Create index \"Integration_restaurantId_status_idx_a6df7642\" on \"Integration\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Integration_restaurantId_status_idx_a6df7642",
+        "table": "Integration"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Integration_restaurantId_status_idx_a6df7642\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Integration_restaurantId_status_idx_a6df7642\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Integration_restaurantId_status_idx_a6df7642\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Integration_restaurantId_status_idx_a6df7642\"",
+        "sql": "CREATE INDEX \"Integration_restaurantId_status_idx_a6df7642\" ON \"public\".\"Integration\" (\"restaurantId\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Integration_restaurantId_status_idx_a6df7642\" exists on \"Integration\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Integration_restaurantId_status_idx_a6df7642\"",
+          "i",
+          "I",
+          "\"public\".\"Integration\"",
+          "btree",
+          "[\"restaurantId\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.MenuMapping.MenuMapping_integrationId_idx_c1110add",
+    "label": "Create index \"MenuMapping_integrationId_idx_c1110add\" on \"MenuMapping\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "MenuMapping_integrationId_idx_c1110add",
+        "table": "MenuMapping"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"MenuMapping_integrationId_idx_c1110add\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"MenuMapping_integrationId_idx_c1110add\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"MenuMapping_integrationId_idx_c1110add\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"MenuMapping_integrationId_idx_c1110add\"",
+        "sql": "CREATE INDEX \"MenuMapping_integrationId_idx_c1110add\" ON \"public\".\"MenuMapping\" (\"integrationId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"MenuMapping_integrationId_idx_c1110add\" exists on \"MenuMapping\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"MenuMapping_integrationId_idx_c1110add\"",
+          "i",
+          "I",
+          "\"public\".\"MenuMapping\"",
+          "btree",
+          "[\"integrationId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.MenuMapping.MenuMapping_integrationId_isActive_idx_1b01620d",
+    "label": "Create index \"MenuMapping_integrationId_isActive_idx_1b01620d\" on \"MenuMapping\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "MenuMapping_integrationId_isActive_idx_1b01620d",
+        "table": "MenuMapping"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"MenuMapping_integrationId_isActive_idx_1b01620d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"MenuMapping_integrationId_isActive_idx_1b01620d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"MenuMapping_integrationId_isActive_idx_1b01620d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"MenuMapping_integrationId_isActive_idx_1b01620d\"",
+        "sql": "CREATE INDEX \"MenuMapping_integrationId_isActive_idx_1b01620d\" ON \"public\".\"MenuMapping\" (\"integrationId\", \"isActive\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"MenuMapping_integrationId_isActive_idx_1b01620d\" exists on \"MenuMapping\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"MenuMapping_integrationId_isActive_idx_1b01620d\"",
+          "i",
+          "I",
+          "\"public\".\"MenuMapping\"",
+          "btree",
+          "[\"integrationId\",\"isActive\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.MenuMapping.MenuMapping_restaurantId_idx_cf3ee7d0",
+    "label": "Create index \"MenuMapping_restaurantId_idx_cf3ee7d0\" on \"MenuMapping\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "MenuMapping_restaurantId_idx_cf3ee7d0",
+        "table": "MenuMapping"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"MenuMapping_restaurantId_idx_cf3ee7d0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"MenuMapping_restaurantId_idx_cf3ee7d0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"MenuMapping_restaurantId_idx_cf3ee7d0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"MenuMapping_restaurantId_idx_cf3ee7d0\"",
+        "sql": "CREATE INDEX \"MenuMapping_restaurantId_idx_cf3ee7d0\" ON \"public\".\"MenuMapping\" (\"restaurantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"MenuMapping_restaurantId_idx_cf3ee7d0\" exists on \"MenuMapping\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"MenuMapping_restaurantId_idx_cf3ee7d0\"",
+          "i",
+          "I",
+          "\"public\".\"MenuMapping\"",
+          "btree",
+          "[\"restaurantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.MenuMapping.MenuMapping_restaurantId_isActive_idx_752acec7",
+    "label": "Create index \"MenuMapping_restaurantId_isActive_idx_752acec7\" on \"MenuMapping\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "MenuMapping_restaurantId_isActive_idx_752acec7",
+        "table": "MenuMapping"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"MenuMapping_restaurantId_isActive_idx_752acec7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"MenuMapping_restaurantId_isActive_idx_752acec7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"MenuMapping_restaurantId_isActive_idx_752acec7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"MenuMapping_restaurantId_isActive_idx_752acec7\"",
+        "sql": "CREATE INDEX \"MenuMapping_restaurantId_isActive_idx_752acec7\" ON \"public\".\"MenuMapping\" (\"restaurantId\", \"isActive\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"MenuMapping_restaurantId_isActive_idx_752acec7\" exists on \"MenuMapping\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"MenuMapping_restaurantId_isActive_idx_752acec7\"",
+          "i",
+          "I",
+          "\"public\".\"MenuMapping\"",
+          "btree",
+          "[\"restaurantId\",\"isActive\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.OrderEvent.OrderEvent_orderId_createdAt_idx_cf5e070a",
+    "label": "Create index \"OrderEvent_orderId_createdAt_idx_cf5e070a\" on \"OrderEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "OrderEvent_orderId_createdAt_idx_cf5e070a",
+        "table": "OrderEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"OrderEvent_orderId_createdAt_idx_cf5e070a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"OrderEvent_orderId_createdAt_idx_cf5e070a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"OrderEvent_orderId_createdAt_idx_cf5e070a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"OrderEvent_orderId_createdAt_idx_cf5e070a\"",
+        "sql": "CREATE INDEX \"OrderEvent_orderId_createdAt_idx_cf5e070a\" ON \"public\".\"OrderEvent\" (\"orderId\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"OrderEvent_orderId_createdAt_idx_cf5e070a\" exists on \"OrderEvent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"OrderEvent_orderId_createdAt_idx_cf5e070a\"",
+          "i",
+          "I",
+          "\"public\".\"OrderEvent\"",
+          "btree",
+          "[\"orderId\",\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.OrderEvent.OrderEvent_orderId_idx_d284871b",
+    "label": "Create index \"OrderEvent_orderId_idx_d284871b\" on \"OrderEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "OrderEvent_orderId_idx_d284871b",
+        "table": "OrderEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"OrderEvent_orderId_idx_d284871b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"OrderEvent_orderId_idx_d284871b\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"OrderEvent_orderId_idx_d284871b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"OrderEvent_orderId_idx_d284871b\"",
+        "sql": "CREATE INDEX \"OrderEvent_orderId_idx_d284871b\" ON \"public\".\"OrderEvent\" (\"orderId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"OrderEvent_orderId_idx_d284871b\" exists on \"OrderEvent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"OrderEvent_orderId_idx_d284871b\"",
+          "i",
+          "I",
+          "\"public\".\"OrderEvent\"",
+          "btree",
+          "[\"orderId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.OrderEvent.OrderEvent_type_idx_b6b604ea",
+    "label": "Create index \"OrderEvent_type_idx_b6b604ea\" on \"OrderEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "OrderEvent_type_idx_b6b604ea",
+        "table": "OrderEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"OrderEvent_type_idx_b6b604ea\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"OrderEvent_type_idx_b6b604ea\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"OrderEvent_type_idx_b6b604ea\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"OrderEvent_type_idx_b6b604ea\"",
+        "sql": "CREATE INDEX \"OrderEvent_type_idx_b6b604ea\" ON \"public\".\"OrderEvent\" (\"type\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"OrderEvent_type_idx_b6b604ea\" exists on \"OrderEvent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"OrderEvent_type_idx_b6b604ea\"",
+          "i",
+          "I",
+          "\"public\".\"OrderEvent\"",
+          "btree",
+          "[\"type\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.RefreshToken.RefreshToken_expiresAt_idx_6b6b8c10",
+    "label": "Create index \"RefreshToken_expiresAt_idx_6b6b8c10\" on \"RefreshToken\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "RefreshToken_expiresAt_idx_6b6b8c10",
+        "table": "RefreshToken"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"RefreshToken_expiresAt_idx_6b6b8c10\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RefreshToken_expiresAt_idx_6b6b8c10\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"RefreshToken_expiresAt_idx_6b6b8c10\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"RefreshToken_expiresAt_idx_6b6b8c10\"",
+        "sql": "CREATE INDEX \"RefreshToken_expiresAt_idx_6b6b8c10\" ON \"public\".\"RefreshToken\" (\"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"RefreshToken_expiresAt_idx_6b6b8c10\" exists on \"RefreshToken\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"RefreshToken_expiresAt_idx_6b6b8c10\"",
+          "i",
+          "I",
+          "\"public\".\"RefreshToken\"",
+          "btree",
+          "[\"expiresAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.RefreshToken.RefreshToken_userId_idx_a489d58a",
+    "label": "Create index \"RefreshToken_userId_idx_a489d58a\" on \"RefreshToken\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "RefreshToken_userId_idx_a489d58a",
+        "table": "RefreshToken"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"RefreshToken_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RefreshToken_userId_idx_a489d58a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"RefreshToken_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"RefreshToken_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"RefreshToken_userId_idx_a489d58a\" ON \"public\".\"RefreshToken\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"RefreshToken_userId_idx_a489d58a\" exists on \"RefreshToken\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"RefreshToken_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"RefreshToken\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Restaurant.Restaurant_isActive_idx_77fe3ba1",
+    "label": "Create index \"Restaurant_isActive_idx_77fe3ba1\" on \"Restaurant\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Restaurant_isActive_idx_77fe3ba1",
+        "table": "Restaurant"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Restaurant_isActive_idx_77fe3ba1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Restaurant_isActive_idx_77fe3ba1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Restaurant_isActive_idx_77fe3ba1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Restaurant_isActive_idx_77fe3ba1\"",
+        "sql": "CREATE INDEX \"Restaurant_isActive_idx_77fe3ba1\" ON \"public\".\"Restaurant\" (\"isActive\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Restaurant_isActive_idx_77fe3ba1\" exists on \"Restaurant\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Restaurant_isActive_idx_77fe3ba1\"",
+          "i",
+          "I",
+          "\"public\".\"Restaurant\"",
+          "btree",
+          "[\"isActive\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.RestaurantMember.RestaurantMember_restaurantId_idx_cf3ee7d0",
+    "label": "Create index \"RestaurantMember_restaurantId_idx_cf3ee7d0\" on \"RestaurantMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "RestaurantMember_restaurantId_idx_cf3ee7d0",
+        "table": "RestaurantMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"RestaurantMember_restaurantId_idx_cf3ee7d0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RestaurantMember_restaurantId_idx_cf3ee7d0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"RestaurantMember_restaurantId_idx_cf3ee7d0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"RestaurantMember_restaurantId_idx_cf3ee7d0\"",
+        "sql": "CREATE INDEX \"RestaurantMember_restaurantId_idx_cf3ee7d0\" ON \"public\".\"RestaurantMember\" (\"restaurantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"RestaurantMember_restaurantId_idx_cf3ee7d0\" exists on \"RestaurantMember\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"RestaurantMember_restaurantId_idx_cf3ee7d0\"",
+          "i",
+          "I",
+          "\"public\".\"RestaurantMember\"",
+          "btree",
+          "[\"restaurantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.RestaurantMember.RestaurantMember_restaurantId_role_idx_4694aa92",
+    "label": "Create index \"RestaurantMember_restaurantId_role_idx_4694aa92\" on \"RestaurantMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "RestaurantMember_restaurantId_role_idx_4694aa92",
+        "table": "RestaurantMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"RestaurantMember_restaurantId_role_idx_4694aa92\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RestaurantMember_restaurantId_role_idx_4694aa92\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"RestaurantMember_restaurantId_role_idx_4694aa92\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"RestaurantMember_restaurantId_role_idx_4694aa92\"",
+        "sql": "CREATE INDEX \"RestaurantMember_restaurantId_role_idx_4694aa92\" ON \"public\".\"RestaurantMember\" (\"restaurantId\", \"role\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"RestaurantMember_restaurantId_role_idx_4694aa92\" exists on \"RestaurantMember\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"RestaurantMember_restaurantId_role_idx_4694aa92\"",
+          "i",
+          "I",
+          "\"public\".\"RestaurantMember\"",
+          "btree",
+          "[\"restaurantId\",\"role\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.RestaurantMember.RestaurantMember_userId_idx_a489d58a",
+    "label": "Create index \"RestaurantMember_userId_idx_a489d58a\" on \"RestaurantMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "RestaurantMember_userId_idx_a489d58a",
+        "table": "RestaurantMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"RestaurantMember_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RestaurantMember_userId_idx_a489d58a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"RestaurantMember_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"RestaurantMember_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"RestaurantMember_userId_idx_a489d58a\" ON \"public\".\"RestaurantMember\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"RestaurantMember_userId_idx_a489d58a\" exists on \"RestaurantMember\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"RestaurantMember_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"RestaurantMember\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.User.User_isActive_idx_77fe3ba1",
+    "label": "Create index \"User_isActive_idx_77fe3ba1\" on \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "User_isActive_idx_77fe3ba1",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"User_isActive_idx_77fe3ba1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"User_isActive_idx_77fe3ba1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"User_isActive_idx_77fe3ba1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"User_isActive_idx_77fe3ba1\"",
+        "sql": "CREATE INDEX \"User_isActive_idx_77fe3ba1\" ON \"public\".\"User\" (\"isActive\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"User_isActive_idx_77fe3ba1\" exists on \"User\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"User_isActive_idx_77fe3ba1\"",
+          "i",
+          "I",
+          "\"public\".\"User\"",
+          "btree",
+          "[\"isActive\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WebhookDelivery.WebhookDelivery_endpointId_idx_48273c15",
+    "label": "Create index \"WebhookDelivery_endpointId_idx_48273c15\" on \"WebhookDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WebhookDelivery_endpointId_idx_48273c15",
+        "table": "WebhookDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WebhookDelivery_endpointId_idx_48273c15\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookDelivery_endpointId_idx_48273c15\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WebhookDelivery_endpointId_idx_48273c15\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WebhookDelivery_endpointId_idx_48273c15\"",
+        "sql": "CREATE INDEX \"WebhookDelivery_endpointId_idx_48273c15\" ON \"public\".\"WebhookDelivery\" (\"endpointId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WebhookDelivery_endpointId_idx_48273c15\" exists on \"WebhookDelivery\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookDelivery_endpointId_idx_48273c15\"",
+          "i",
+          "I",
+          "\"public\".\"WebhookDelivery\"",
+          "btree",
+          "[\"endpointId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WebhookDelivery.WebhookDelivery_endpointId_status_idx_4c49083e",
+    "label": "Create index \"WebhookDelivery_endpointId_status_idx_4c49083e\" on \"WebhookDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WebhookDelivery_endpointId_status_idx_4c49083e",
+        "table": "WebhookDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WebhookDelivery_endpointId_status_idx_4c49083e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookDelivery_endpointId_status_idx_4c49083e\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WebhookDelivery_endpointId_status_idx_4c49083e\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WebhookDelivery_endpointId_status_idx_4c49083e\"",
+        "sql": "CREATE INDEX \"WebhookDelivery_endpointId_status_idx_4c49083e\" ON \"public\".\"WebhookDelivery\" (\"endpointId\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WebhookDelivery_endpointId_status_idx_4c49083e\" exists on \"WebhookDelivery\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookDelivery_endpointId_status_idx_4c49083e\"",
+          "i",
+          "I",
+          "\"public\".\"WebhookDelivery\"",
+          "btree",
+          "[\"endpointId\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WebhookDelivery.WebhookDelivery_eventType_idx_e4cf7742",
+    "label": "Create index \"WebhookDelivery_eventType_idx_e4cf7742\" on \"WebhookDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WebhookDelivery_eventType_idx_e4cf7742",
+        "table": "WebhookDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WebhookDelivery_eventType_idx_e4cf7742\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookDelivery_eventType_idx_e4cf7742\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WebhookDelivery_eventType_idx_e4cf7742\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WebhookDelivery_eventType_idx_e4cf7742\"",
+        "sql": "CREATE INDEX \"WebhookDelivery_eventType_idx_e4cf7742\" ON \"public\".\"WebhookDelivery\" (\"eventType\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WebhookDelivery_eventType_idx_e4cf7742\" exists on \"WebhookDelivery\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookDelivery_eventType_idx_e4cf7742\"",
+          "i",
+          "I",
+          "\"public\".\"WebhookDelivery\"",
+          "btree",
+          "[\"eventType\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WebhookDelivery.WebhookDelivery_nextRetryAt_idx_6825be6b",
+    "label": "Create index \"WebhookDelivery_nextRetryAt_idx_6825be6b\" on \"WebhookDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WebhookDelivery_nextRetryAt_idx_6825be6b",
+        "table": "WebhookDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WebhookDelivery_nextRetryAt_idx_6825be6b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookDelivery_nextRetryAt_idx_6825be6b\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WebhookDelivery_nextRetryAt_idx_6825be6b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WebhookDelivery_nextRetryAt_idx_6825be6b\"",
+        "sql": "CREATE INDEX \"WebhookDelivery_nextRetryAt_idx_6825be6b\" ON \"public\".\"WebhookDelivery\" (\"nextRetryAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WebhookDelivery_nextRetryAt_idx_6825be6b\" exists on \"WebhookDelivery\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookDelivery_nextRetryAt_idx_6825be6b\"",
+          "i",
+          "I",
+          "\"public\".\"WebhookDelivery\"",
+          "btree",
+          "[\"nextRetryAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WebhookEndpoint.WebhookEndpoint_integrationId_idx_c1110add",
+    "label": "Create index \"WebhookEndpoint_integrationId_idx_c1110add\" on \"WebhookEndpoint\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WebhookEndpoint_integrationId_idx_c1110add",
+        "table": "WebhookEndpoint"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WebhookEndpoint_integrationId_idx_c1110add\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookEndpoint_integrationId_idx_c1110add\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WebhookEndpoint_integrationId_idx_c1110add\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WebhookEndpoint_integrationId_idx_c1110add\"",
+        "sql": "CREATE INDEX \"WebhookEndpoint_integrationId_idx_c1110add\" ON \"public\".\"WebhookEndpoint\" (\"integrationId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WebhookEndpoint_integrationId_idx_c1110add\" exists on \"WebhookEndpoint\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookEndpoint_integrationId_idx_c1110add\"",
+          "i",
+          "I",
+          "\"public\".\"WebhookEndpoint\"",
+          "btree",
+          "[\"integrationId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WebhookEndpoint.WebhookEndpoint_restaurantId_idx_cf3ee7d0",
+    "label": "Create index \"WebhookEndpoint_restaurantId_idx_cf3ee7d0\" on \"WebhookEndpoint\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WebhookEndpoint_restaurantId_idx_cf3ee7d0",
+        "table": "WebhookEndpoint"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WebhookEndpoint_restaurantId_idx_cf3ee7d0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookEndpoint_restaurantId_idx_cf3ee7d0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WebhookEndpoint_restaurantId_idx_cf3ee7d0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WebhookEndpoint_restaurantId_idx_cf3ee7d0\"",
+        "sql": "CREATE INDEX \"WebhookEndpoint_restaurantId_idx_cf3ee7d0\" ON \"public\".\"WebhookEndpoint\" (\"restaurantId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WebhookEndpoint_restaurantId_idx_cf3ee7d0\" exists on \"WebhookEndpoint\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookEndpoint_restaurantId_idx_cf3ee7d0\"",
+          "i",
+          "I",
+          "\"public\".\"WebhookEndpoint\"",
+          "btree",
+          "[\"restaurantId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WebhookEndpoint.WebhookEndpoint_restaurantId_isActive_idx_752acec7",
+    "label": "Create index \"WebhookEndpoint_restaurantId_isActive_idx_752acec7\" on \"WebhookEndpoint\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WebhookEndpoint_restaurantId_isActive_idx_752acec7",
+        "table": "WebhookEndpoint"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WebhookEndpoint_restaurantId_isActive_idx_752acec7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookEndpoint_restaurantId_isActive_idx_752acec7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WebhookEndpoint_restaurantId_isActive_idx_752acec7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WebhookEndpoint_restaurantId_isActive_idx_752acec7\"",
+        "sql": "CREATE INDEX \"WebhookEndpoint_restaurantId_isActive_idx_752acec7\" ON \"public\".\"WebhookEndpoint\" (\"restaurantId\", \"isActive\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WebhookEndpoint_restaurantId_isActive_idx_752acec7\" exists on \"WebhookEndpoint\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookEndpoint_restaurantId_isActive_idx_752acec7\"",
+          "i",
+          "I",
+          "\"public\".\"WebhookEndpoint\"",
+          "btree",
+          "[\"restaurantId\",\"isActive\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ExternalOrder.ExternalOrder_integrationId_fkey",
+    "label": "Add foreign key \"ExternalOrder_integrationId_fkey\" on \"ExternalOrder\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ExternalOrder_integrationId_fkey",
+        "table": "ExternalOrder"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ExternalOrder_integrationId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ExternalOrder_integrationId_fkey",
+          "public",
+          "\"public\".\"ExternalOrder\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ExternalOrder_integrationId_fkey\" on \"ExternalOrder\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ExternalOrder_integrationId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ExternalOrder\"\nADD CONSTRAINT \"ExternalOrder_integrationId_fkey\"\nFOREIGN KEY (\"integrationId\")\nREFERENCES \"public\".\"Integration\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ExternalOrder_integrationId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ExternalOrder_integrationId_fkey",
+          "public",
+          "\"public\".\"ExternalOrder\"",
+          "f",
+          "[\"integrationId\"]",
+          "\"public\".\"Integration\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ExternalOrder.ExternalOrder_restaurantId_fkey",
+    "label": "Add foreign key \"ExternalOrder_restaurantId_fkey\" on \"ExternalOrder\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ExternalOrder_restaurantId_fkey",
+        "table": "ExternalOrder"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ExternalOrder_restaurantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ExternalOrder_restaurantId_fkey",
+          "public",
+          "\"public\".\"ExternalOrder\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ExternalOrder_restaurantId_fkey\" on \"ExternalOrder\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ExternalOrder_restaurantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ExternalOrder\"\nADD CONSTRAINT \"ExternalOrder_restaurantId_fkey\"\nFOREIGN KEY (\"restaurantId\")\nREFERENCES \"public\".\"Restaurant\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ExternalOrder_restaurantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ExternalOrder_restaurantId_fkey",
+          "public",
+          "\"public\".\"ExternalOrder\"",
+          "f",
+          "[\"restaurantId\"]",
+          "\"public\".\"Restaurant\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Integration.Integration_restaurantId_fkey",
+    "label": "Add foreign key \"Integration_restaurantId_fkey\" on \"Integration\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Integration_restaurantId_fkey",
+        "table": "Integration"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Integration_restaurantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Integration_restaurantId_fkey",
+          "public",
+          "\"public\".\"Integration\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Integration_restaurantId_fkey\" on \"Integration\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Integration_restaurantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Integration\"\nADD CONSTRAINT \"Integration_restaurantId_fkey\"\nFOREIGN KEY (\"restaurantId\")\nREFERENCES \"public\".\"Restaurant\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Integration_restaurantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Integration_restaurantId_fkey",
+          "public",
+          "\"public\".\"Integration\"",
+          "f",
+          "[\"restaurantId\"]",
+          "\"public\".\"Restaurant\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.IntegrationCredential.IntegrationCredential_integrationId_fkey",
+    "label": "Add foreign key \"IntegrationCredential_integrationId_fkey\" on \"IntegrationCredential\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "IntegrationCredential_integrationId_fkey",
+        "table": "IntegrationCredential"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"IntegrationCredential_integrationId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "IntegrationCredential_integrationId_fkey",
+          "public",
+          "\"public\".\"IntegrationCredential\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"IntegrationCredential_integrationId_fkey\" on \"IntegrationCredential\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"IntegrationCredential_integrationId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"IntegrationCredential\"\nADD CONSTRAINT \"IntegrationCredential_integrationId_fkey\"\nFOREIGN KEY (\"integrationId\")\nREFERENCES \"public\".\"Integration\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"IntegrationCredential_integrationId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "IntegrationCredential_integrationId_fkey",
+          "public",
+          "\"public\".\"IntegrationCredential\"",
+          "f",
+          "[\"integrationId\"]",
+          "\"public\".\"Integration\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.MenuMapping.MenuMapping_integrationId_fkey",
+    "label": "Add foreign key \"MenuMapping_integrationId_fkey\" on \"MenuMapping\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "MenuMapping_integrationId_fkey",
+        "table": "MenuMapping"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"MenuMapping_integrationId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "MenuMapping_integrationId_fkey",
+          "public",
+          "\"public\".\"MenuMapping\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"MenuMapping_integrationId_fkey\" on \"MenuMapping\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"MenuMapping_integrationId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"MenuMapping\"\nADD CONSTRAINT \"MenuMapping_integrationId_fkey\"\nFOREIGN KEY (\"integrationId\")\nREFERENCES \"public\".\"Integration\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"MenuMapping_integrationId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "MenuMapping_integrationId_fkey",
+          "public",
+          "\"public\".\"MenuMapping\"",
+          "f",
+          "[\"integrationId\"]",
+          "\"public\".\"Integration\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.MenuMapping.MenuMapping_restaurantId_fkey",
+    "label": "Add foreign key \"MenuMapping_restaurantId_fkey\" on \"MenuMapping\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "MenuMapping_restaurantId_fkey",
+        "table": "MenuMapping"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"MenuMapping_restaurantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "MenuMapping_restaurantId_fkey",
+          "public",
+          "\"public\".\"MenuMapping\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"MenuMapping_restaurantId_fkey\" on \"MenuMapping\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"MenuMapping_restaurantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"MenuMapping\"\nADD CONSTRAINT \"MenuMapping_restaurantId_fkey\"\nFOREIGN KEY (\"restaurantId\")\nREFERENCES \"public\".\"Restaurant\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"MenuMapping_restaurantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "MenuMapping_restaurantId_fkey",
+          "public",
+          "\"public\".\"MenuMapping\"",
+          "f",
+          "[\"restaurantId\"]",
+          "\"public\".\"Restaurant\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.OrderEvent.OrderEvent_orderId_fkey",
+    "label": "Add foreign key \"OrderEvent_orderId_fkey\" on \"OrderEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "OrderEvent_orderId_fkey",
+        "table": "OrderEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"OrderEvent_orderId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OrderEvent_orderId_fkey",
+          "public",
+          "\"public\".\"OrderEvent\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"OrderEvent_orderId_fkey\" on \"OrderEvent\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"OrderEvent_orderId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"OrderEvent\"\nADD CONSTRAINT \"OrderEvent_orderId_fkey\"\nFOREIGN KEY (\"orderId\")\nREFERENCES \"public\".\"ExternalOrder\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"OrderEvent_orderId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "OrderEvent_orderId_fkey",
+          "public",
+          "\"public\".\"OrderEvent\"",
+          "f",
+          "[\"orderId\"]",
+          "\"public\".\"ExternalOrder\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.RefreshToken.RefreshToken_userId_fkey",
+    "label": "Add foreign key \"RefreshToken_userId_fkey\" on \"RefreshToken\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "RefreshToken_userId_fkey",
+        "table": "RefreshToken"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"RefreshToken_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "RefreshToken_userId_fkey",
+          "public",
+          "\"public\".\"RefreshToken\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"RefreshToken_userId_fkey\" on \"RefreshToken\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"RefreshToken_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"RefreshToken\"\nADD CONSTRAINT \"RefreshToken_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"RefreshToken_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "RefreshToken_userId_fkey",
+          "public",
+          "\"public\".\"RefreshToken\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.RestaurantMember.RestaurantMember_restaurantId_fkey",
+    "label": "Add foreign key \"RestaurantMember_restaurantId_fkey\" on \"RestaurantMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "RestaurantMember_restaurantId_fkey",
+        "table": "RestaurantMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"RestaurantMember_restaurantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "RestaurantMember_restaurantId_fkey",
+          "public",
+          "\"public\".\"RestaurantMember\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"RestaurantMember_restaurantId_fkey\" on \"RestaurantMember\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"RestaurantMember_restaurantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"RestaurantMember\"\nADD CONSTRAINT \"RestaurantMember_restaurantId_fkey\"\nFOREIGN KEY (\"restaurantId\")\nREFERENCES \"public\".\"Restaurant\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"RestaurantMember_restaurantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "RestaurantMember_restaurantId_fkey",
+          "public",
+          "\"public\".\"RestaurantMember\"",
+          "f",
+          "[\"restaurantId\"]",
+          "\"public\".\"Restaurant\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.RestaurantMember.RestaurantMember_userId_fkey",
+    "label": "Add foreign key \"RestaurantMember_userId_fkey\" on \"RestaurantMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "RestaurantMember_userId_fkey",
+        "table": "RestaurantMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"RestaurantMember_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "RestaurantMember_userId_fkey",
+          "public",
+          "\"public\".\"RestaurantMember\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"RestaurantMember_userId_fkey\" on \"RestaurantMember\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"RestaurantMember_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"RestaurantMember\"\nADD CONSTRAINT \"RestaurantMember_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"RestaurantMember_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "RestaurantMember_userId_fkey",
+          "public",
+          "\"public\".\"RestaurantMember\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.WebhookDelivery.WebhookDelivery_endpointId_fkey",
+    "label": "Add foreign key \"WebhookDelivery_endpointId_fkey\" on \"WebhookDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "WebhookDelivery_endpointId_fkey",
+        "table": "WebhookDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"WebhookDelivery_endpointId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "WebhookDelivery_endpointId_fkey",
+          "public",
+          "\"public\".\"WebhookDelivery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"WebhookDelivery_endpointId_fkey\" on \"WebhookDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"WebhookDelivery_endpointId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"WebhookDelivery\"\nADD CONSTRAINT \"WebhookDelivery_endpointId_fkey\"\nFOREIGN KEY (\"endpointId\")\nREFERENCES \"public\".\"WebhookEndpoint\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"WebhookDelivery_endpointId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "WebhookDelivery_endpointId_fkey",
+          "public",
+          "\"public\".\"WebhookDelivery\"",
+          "f",
+          "[\"endpointId\"]",
+          "\"public\".\"WebhookEndpoint\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.WebhookEndpoint.WebhookEndpoint_integrationId_fkey",
+    "label": "Add foreign key \"WebhookEndpoint_integrationId_fkey\" on \"WebhookEndpoint\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "WebhookEndpoint_integrationId_fkey",
+        "table": "WebhookEndpoint"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"WebhookEndpoint_integrationId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "WebhookEndpoint_integrationId_fkey",
+          "public",
+          "\"public\".\"WebhookEndpoint\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"WebhookEndpoint_integrationId_fkey\" on \"WebhookEndpoint\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"WebhookEndpoint_integrationId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"WebhookEndpoint\"\nADD CONSTRAINT \"WebhookEndpoint_integrationId_fkey\"\nFOREIGN KEY (\"integrationId\")\nREFERENCES \"public\".\"Integration\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"WebhookEndpoint_integrationId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "WebhookEndpoint_integrationId_fkey",
+          "public",
+          "\"public\".\"WebhookEndpoint\"",
+          "f",
+          "[\"integrationId\"]",
+          "\"public\".\"Integration\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.WebhookEndpoint.WebhookEndpoint_restaurantId_fkey",
+    "label": "Add foreign key \"WebhookEndpoint_restaurantId_fkey\" on \"WebhookEndpoint\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "WebhookEndpoint_restaurantId_fkey",
+        "table": "WebhookEndpoint"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"WebhookEndpoint_restaurantId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "WebhookEndpoint_restaurantId_fkey",
+          "public",
+          "\"public\".\"WebhookEndpoint\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"WebhookEndpoint_restaurantId_fkey\" on \"WebhookEndpoint\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"WebhookEndpoint_restaurantId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"WebhookEndpoint\"\nADD CONSTRAINT \"WebhookEndpoint_restaurantId_fkey\"\nFOREIGN KEY (\"restaurantId\")\nREFERENCES \"public\".\"Restaurant\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"WebhookEndpoint_restaurantId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "WebhookEndpoint_restaurantId_fkey",
+          "public",
+          "\"public\".\"WebhookEndpoint\"",
+          "f",
+          "[\"restaurantId\"]",
+          "\"public\".\"Restaurant\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

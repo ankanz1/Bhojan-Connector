@@ -1,0 +1,12 @@
+import { definePrismaConfig } from "prisma/config";
+
+export default definePrismaConfig({
+  orm: {
+    adapter: { provider: "postgresql" },
+    target: { runtime: "node" },
+    family: { package: "prisma-client" },
+  },
+  skills: {
+    agents: ["claude", "cursor", "agents", "devin"],
+  },
+});
