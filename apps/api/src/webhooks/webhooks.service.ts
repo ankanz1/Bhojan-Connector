@@ -1,3 +1,4 @@
+import { WebhookQueueProducer } from './webhook-queue.producer.js';
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { z } from 'zod';
@@ -24,6 +25,8 @@ const createWebhookEndpointSchema = z.object({
   events: z.array(z.nativeEnum(WebhookEvent)).min(1),
   restaurantId: z.string().uuid(),
   integrationId: z.string().uuid().optional(),
+  timeoutMs: z.number().int().min(1000).max(60000).optional(),
+  maxRetries: z.number().int().min(0).max(10).optional(),
 });
 
 const updateWebhookEndpointSchema = createWebhookEndpointSchema.partial();
@@ -39,7 +42,10 @@ interface WebhookPayload {
 
 @Injectable()
 export class WebhooksService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly webhookQueue: WebhookQueueProducer,
+  ) {}
 
   async createEndpoint(userId: string, data: CreateWebhookEndpointDto) {
     const validated = createWebhookEndpointSchema.parse(data);
@@ -138,14 +144,29 @@ export class WebhooksService {
     return { message: 'Webhook endpoint deleted successfully' };
   }
 
-  async verifySignature(payload: string, signature: string, secret: string): Promise<boolean> {
-    const expectedSignature = createHmac('sha256', secret).update(payload).digest('hex');
-    const providedSignature = signature.replace('sha256=', '');
+  async verifySignature(
+    payload: string,
+    signature: string,
+    secret: string,
+  ): Promise<boolean> {
+    const normalizedSignature = signature?.replace(/^sha256=/i, '');
 
-    // Use timing-safe comparison to prevent timing attacks
-    return timingSafeEqual(
-      Buffer.from(expectedSignature),
-      Buffer.from(providedSignature),
+    if (
+      !normalizedSignature ||
+      !/^[a-f0-9]{64}$/i.test(normalizedSignature)
+    ) {
+      return false;
+    }
+
+    const expected = createHmac('sha256', secret)
+      .update(payload)
+      .digest();
+
+    const provided = Buffer.from(normalizedSignature, 'hex');
+
+    return (
+      provided.length === expected.length &&
+      timingSafeEqual(expected, provided)
     );
   }
 
@@ -163,124 +184,120 @@ export class WebhooksService {
       throw new NotFoundException('Webhook endpoint not found or inactive');
     }
 
-    // Verify signature
-    const isValid = await this.verifySignature(rawBody, signature, endpoint.secret);
+    const isValid = await this.verifySignature(
+      rawBody,
+      signature,
+      endpoint.secret,
+    );
+
     if (!isValid) {
       throw new BadRequestException('Invalid webhook signature');
     }
 
-    // Check if event type is subscribed
-    if (!endpoint.events.includes(payload.eventType) && !endpoint.events.includes('*')) {
-      throw new BadRequestException(`Event type ${payload.eventType} not subscribed`);
+    if (!endpoint.events.includes(payload.eventType)) {
+      throw new BadRequestException(
+        `Event type ${payload.eventType} not subscribed`,
+      );
     }
 
-    // Create delivery record
     const delivery = await this.prisma.webhookDelivery.create({
       data: {
         endpointId,
         eventType: payload.eventType,
         payload: payload as any,
-        attempt: 1,
-        nextRetryAt: new Date(Date.now() + 60000), // 1 minute
+        attempt: 0,
+        status: 'PENDING',
+        nextRetryAt: new Date(),
       },
     });
 
-    // Attempt delivery (in a real implementation, this would be async via queue)
-    await this.attemptDelivery(delivery.id, endpoint.url);
+    try {
+      await this.webhookQueue.enqueue(
+        delivery.id,
+        endpoint.maxRetries,
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Queue submission failed';
 
-    return { success: true, deliveryId: delivery.id };
+      await this.prisma.webhookDelivery.update({
+        where: { id: delivery.id },
+        data: {
+          status: 'FAILED',
+          errorMessage: `Queue submission failed: ${message}`.slice(0, 2000),
+          nextRetryAt: new Date(),
+        },
+      });
+
+      throw new BadRequestException(
+        'Webhook was recorded but could not be queued. It can be retried.',
+      );
+    }
+
+    return {
+      success: true,
+      deliveryId: delivery.id,
+      status: 'QUEUED',
+    };
   }
 
-  async attemptDelivery(deliveryId: string, url: string): Promise<boolean> {
-    const delivery = await this.prisma.webhookDelivery.findUnique({
-      where: { id: deliveryId },
+  async retryFailedDeliveries(userId: string, limit = 100) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      throw new BadRequestException('Limit must be between 1 and 100');
+    }
+
+    const memberships = await this.prisma.restaurantMember.findMany({
+      where: {
+        userId,
+        leftAt: null,
+        role: { in: ['OWNER', 'ADMIN', 'MANAGER'] },
+      },
+      select: { restaurantId: true },
+    });
+
+    const restaurantIds = memberships.map(
+      (membership) => membership.restaurantId,
+    );
+
+    if (restaurantIds.length === 0) {
+      throw new ForbiddenException('No authorized restaurant membership');
+    }
+
+    const failedDeliveries = await this.prisma.webhookDelivery.findMany({
+      where: {
+        status: { in: ['FAILED', 'EXHAUSTED'] },
+        OR: [
+          { status: 'EXHAUSTED' },
+          { nextRetryAt: { lte: new Date() } },
+        ],
+        endpoint: {
+          restaurantId: { in: restaurantIds },
+          isActive: true,
+        },
+      },
+      take: limit,
+      orderBy: { createdAt: 'asc' },
       include: { endpoint: true },
     });
 
-    if (!delivery) {
-      return false;
-    }
-
-    // Check if already successfully delivered
-    if (delivery.status === 'DELIVERED') {
-      return true;
-    }
-
-    // Get max retries from the endpoint
-    const maxAttempts = delivery.endpoint?.maxRetries ?? 5;
-
-    if (delivery.attempt >= maxAttempts && delivery.status === 'EXHAUSTED') {
-      return false;
-    }
-
-    const newStatus = delivery.attempt >= maxAttempts ? 'EXHAUSTED' : 'PENDING';
-
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent': 'Bhojan-Connector/1.0',
-        },
-        body: JSON.stringify(delivery.payload),
-        // Timeout after 30 seconds
-        signal: AbortSignal.timeout(30000),
-      });
-
-      const responseBody = await response.text();
-      const isSuccess = response.ok;
-
-      await this.prisma.webhookDelivery.update({
-        where: { id: deliveryId },
-        data: {
-          responseStatus: response.status,
-          responseBody,
-          status: isSuccess ? 'DELIVERED' : 'FAILED',
-          deliveredAt: isSuccess ? new Date() : delivery.deliveredAt,
-          attempt: { increment: 1 },
-          nextRetryAt: isSuccess ? null : new Date(Date.now() + Math.min(delivery.attempt * 60000, 3600000)),
-        },
-      });
-
-      return isSuccess;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-
-      await this.prisma.webhookDelivery.update({
-        where: { id: deliveryId },
-        data: {
-          responseBody: errorMessage,
-          status: newStatus,
-          attempt: { increment: 1 },
-          nextRetryAt: new Date(Date.now() + Math.min(delivery.attempt * 60000, 3600000)),
-        },
-      });
-      return false;
-    }
-  }
-
-  async retryFailedDeliveries(limit = 100) {
-    const now = new Date();
-    const failedDeliveries = await this.prisma.webhookDelivery.findMany({
-      where: {
-        status: 'FAILED',
-        attempt: { lt: 5 }, // maxRetries default
-        nextRetryAt: { lte: now },
-      },
-      take: limit,
-      include: {
-        endpoint: true,
-      },
-    });
-
     const results = await Promise.allSettled(
-      failedDeliveries.map((delivery) => this.attemptDelivery(delivery.id, delivery.endpoint.url)),
+      failedDeliveries.map((delivery) =>
+        this.webhookQueue.enqueue(
+          delivery.id,
+          delivery.endpoint.maxRetries,
+          true,
+        ),
+      ),
     );
 
+    const queued = results.filter(
+      (result) => result.status === 'fulfilled',
+    ).length;
+
     return {
-      attempted: failedDeliveries.length,
-      succeeded: results.filter((r) => r.status === 'fulfilled' && r.value).length,
-      failed: results.filter((r) => r.status === 'rejected' || (r.status === 'fulfilled' && !r.value)).length,
+      selected: failedDeliveries.length,
+      queued,
+      failed: results.length - queued,
     };
   }
 
@@ -301,6 +318,7 @@ export class WebhooksService {
     const membership = await this.prisma.restaurantMember.findUnique({
       where: {
         userId_restaurantId: { userId, restaurantId },
+        leftAt: null,
       },
     });
 

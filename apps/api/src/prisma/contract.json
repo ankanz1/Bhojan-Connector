@@ -283,6 +283,10 @@
                 "value": "PENDING"
               },
               {
+                "name": "PROCESSING",
+                "value": "PROCESSING"
+              },
+              {
                 "name": "DELIVERED",
                 "value": "DELIVERED"
               },
@@ -1922,6 +1926,23 @@
                   "kind": "scalar"
                 }
               },
+              "processingStartedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "processingToken": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "responseBody": {
                 "nullable": true,
                 "type": {
@@ -2006,6 +2027,12 @@
                 },
                 "payload": {
                   "column": "payload"
+                },
+                "processingStartedAt": {
+                  "column": "processingStartedAt"
+                },
+                "processingToken": {
+                  "column": "processingToken"
                 },
                 "responseBody": {
                   "column": "responseBody"
@@ -3483,8 +3510,8 @@
                   "prefix": "WebhookDelivery_eventType_check"
                 },
                 {
-                  "expression": "\"status\" IN ('PENDING', 'DELIVERED', 'FAILED', 'EXHAUSTED')",
-                  "name": "WebhookDelivery_status_check_68362cef",
+                  "expression": "\"status\" IN ('PENDING', 'PROCESSING', 'DELIVERED', 'FAILED', 'EXHAUSTED')",
+                  "name": "WebhookDelivery_status_check_0948f73e",
                   "prefix": "WebhookDelivery_status_check"
                 }
               ],
@@ -3552,6 +3579,19 @@
                   "codecId": "pg/json@1",
                   "dataType": "pg/json",
                   "nullable": false
+                },
+                "processingStartedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "processingToken": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "responseBody": {
                   "codecId": "pg/text@1",
@@ -3917,6 +3957,7 @@
               "kind": "valueSet",
               "values": [
                 "PENDING",
+                "PROCESSING",
                 "DELIVERED",
                 "FAILED",
                 "EXHAUSTED"
@@ -3941,7 +3982,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f62c9c50732517fd98ec0f3ba7b9395e6732cfb35dc999d90205335bfbfa18b5"
+    "storageHash": "11156e3b34b530f806ffad3a3358be87391c0b16ef5581d92bb8c8da3ec66659"
   },
   "execution": {
     "executionHash": "cb3cdb9b65a7482fc5a6d10e94971c9d3b8492a0bae91ca62ecb872df185e3dc",

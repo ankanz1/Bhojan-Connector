@@ -277,10 +277,12 @@ model WebhookDelivery {
   responseBody    String?
   attempt         Int                 @default(1)
   status          WebhookDeliveryStatus @default(PENDING)
-  errorMessage    String?
-  nextRetryAt     DateTime?
-  deliveredAt     DateTime?
-  createdAt       DateTime            @onCreate(now())
+  errorMessage       String?
+  nextRetryAt        DateTime?
+  processingStartedAt DateTime?
+  processingToken      String?
+  deliveredAt        DateTime?
+  createdAt          DateTime            @onCreate(now())
   updatedAt       DateTime            @onUpdate(now())
 
   @@index([endpointId, status])
@@ -301,6 +303,7 @@ enum WebhookEvent {
 
 enum WebhookDeliveryStatus {
   PENDING
+  PROCESSING
   DELIVERED
   FAILED
   EXHAUSTED

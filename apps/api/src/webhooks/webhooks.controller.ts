@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Param, Body, Query, Req, UseGuards, HttpCode, HttpStatus, Headers } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Param, Body, Query, Req, UseGuards, HttpCode, HttpStatus, Headers, BadRequestException } from '@nestjs/common';
 import { WebhooksService, WebhookEvent } from './webhooks.service.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { Public } from '../common/decorators/public.decorator.js';
@@ -14,6 +14,8 @@ const createEndpointSchema = z.object({
   events: z.array(z.nativeEnum(WebhookEvent)).min(1),
   restaurantId: z.string().uuid(),
   integrationId: z.string().uuid().optional(),
+  timeoutMs: z.number().int().min(1000).max(60000).optional(),
+  maxRetries: z.number().int().min(0).max(10).optional(),
 });
 
 const updateEndpointSchema = createEndpointSchema.partial();
@@ -100,8 +102,26 @@ export class WebhooksController {
   @Post('endpoints/retry-failed')
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
-  async retryFailedDeliveries(@Query('limit') limit?: string) {
-    return this.webhooksService.retryFailedDeliveries(limit ? parseInt(limit, 10) : 100);
+  async retryFailedDeliveries(
+    @Req() req: { user: { id: string } },
+    @Query('limit') limit?: string,
+  ) {
+    const parsedLimit = limit === undefined ? 100 : Number(limit);
+
+    if (
+      !Number.isInteger(parsedLimit) ||
+      parsedLimit < 1 ||
+      parsedLimit > 100
+    ) {
+      throw new BadRequestException(
+        'Limit must be an integer between 1 and 100',
+      );
+    }
+
+    return this.webhooksService.retryFailedDeliveries(
+      req.user.id,
+      parsedLimit,
+    );
   }
 
   // Public endpoint for receiving webhooks (no authentication, verified by signature)

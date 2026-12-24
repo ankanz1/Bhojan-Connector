@@ -1,14 +1,14 @@
 import 'dotenv/config';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
-import type { Contract } from '@prisma/orm-postgres/contract-types';
+import type { Contract } from './contract.js';
 import contractJson from './contract.json' with { type: 'json' };
 
-export const contract = contractFromJson(contractJson);
+export const contract = contractFromJson<Contract>(contractJson);
 
 // Create the database client
 // The return type of postgres() is inferred correctly when we use the contract
-export const db: ReturnType<typeof postgres> = postgres({
+export const db = postgres({
   contract,
   url: process.env['DATABASE_URL']!,
 });

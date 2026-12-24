@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'f62c9c50732517fd98ec0f3ba7b9395e6732cfb35dc999d90205335bfbfa18b5'>;
+  StorageHashBase<'11156e3b34b530f806ffad3a3358be87391c0b16ef5581d92bb8c8da3ec66659'>;
 export type ExecutionHash =
   ExecutionHashBase<'cb3cdb9b65a7482fc5a6d10e94971c9d3b8492a0bae91ca62ecb872df185e3dc'>;
 export type ProfileHash =
@@ -451,8 +451,8 @@ type FieldTypeOverrides = {
             | 'RESTAURANT_UPDATED';
         };
         readonly status: {
-          readonly output: 'PENDING' | 'DELIVERED' | 'FAILED' | 'EXHAUSTED';
-          readonly input: 'PENDING' | 'DELIVERED' | 'FAILED' | 'EXHAUSTED';
+          readonly output: 'PENDING' | 'PROCESSING' | 'DELIVERED' | 'FAILED' | 'EXHAUSTED';
+          readonly input: 'PENDING' | 'PROCESSING' | 'DELIVERED' | 'FAILED' | 'EXHAUSTED';
         };
       };
       readonly WebhookEndpoint: {
@@ -676,8 +676,8 @@ type ColumnTypeOverrides = {
           | 'RESTAURANT_UPDATED';
       };
       readonly status: {
-        readonly output: 'PENDING' | 'DELIVERED' | 'FAILED' | 'EXHAUSTED';
-        readonly input: 'PENDING' | 'DELIVERED' | 'FAILED' | 'EXHAUSTED';
+        readonly output: 'PENDING' | 'PROCESSING' | 'DELIVERED' | 'FAILED' | 'EXHAUSTED';
+        readonly input: 'PENDING' | 'PROCESSING' | 'DELIVERED' | 'FAILED' | 'EXHAUSTED';
       };
     };
     readonly WebhookEndpoint: {
@@ -873,6 +873,8 @@ export namespace Models {
     id: FieldOutputTypes['public']['WebhookDelivery']['id'];
     nextRetryAt: FieldOutputTypes['public']['WebhookDelivery']['nextRetryAt'];
     payload: FieldOutputTypes['public']['WebhookDelivery']['payload'];
+    processingStartedAt: FieldOutputTypes['public']['WebhookDelivery']['processingStartedAt'];
+    processingToken: FieldOutputTypes['public']['WebhookDelivery']['processingToken'];
     responseBody: FieldOutputTypes['public']['WebhookDelivery']['responseBody'];
     responseStatus: FieldOutputTypes['public']['WebhookDelivery']['responseStatus'];
     status: FieldOutputTypes['public']['WebhookDelivery']['status'];
@@ -1974,6 +1976,19 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly processingStartedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly processingToken: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly responseBody: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2266,7 +2281,13 @@ type ContractBase = Omit<
             };
             readonly WebhookDeliveryStatus: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['PENDING', 'DELIVERED', 'FAILED', 'EXHAUSTED'];
+              readonly values: readonly [
+                'PENDING',
+                'PROCESSING',
+                'DELIVERED',
+                'FAILED',
+                'EXHAUSTED',
+              ];
             };
             readonly WebhookEvent: {
               readonly kind: 'valueSet';
@@ -3307,6 +3328,18 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
               };
+              readonly processingStartedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly processingToken: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly responseBody: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3355,6 +3388,8 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly nextRetryAt: { readonly column: 'nextRetryAt' };
                 readonly payload: { readonly column: 'payload' };
+                readonly processingStartedAt: { readonly column: 'processingStartedAt' };
+                readonly processingToken: { readonly column: 'processingToken' };
                 readonly responseBody: { readonly column: 'responseBody' };
                 readonly responseStatus: { readonly column: 'responseStatus' };
                 readonly status: { readonly column: 'status' };
@@ -3562,6 +3597,7 @@ type ContractBase = Omit<
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
               { readonly name: 'PENDING'; readonly value: 'PENDING' },
+              { readonly name: 'PROCESSING'; readonly value: 'PROCESSING' },
               { readonly name: 'DELIVERED'; readonly value: 'DELIVERED' },
               { readonly name: 'FAILED'; readonly value: 'FAILED' },
               { readonly name: 'EXHAUSTED'; readonly value: 'EXHAUSTED' },
@@ -3647,6 +3683,7 @@ type ContractBase = Omit<
           ];
           readonly WebhookDeliveryStatus: readonly [
             { readonly name: 'PENDING'; readonly value: 'PENDING' },
+            { readonly name: 'PROCESSING'; readonly value: 'PROCESSING' },
             { readonly name: 'DELIVERED'; readonly value: 'DELIVERED' },
             { readonly name: 'FAILED'; readonly value: 'FAILED' },
             { readonly name: 'EXHAUSTED'; readonly value: 'EXHAUSTED' },

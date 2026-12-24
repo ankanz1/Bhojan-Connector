@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import * as dbModule from './db.js';
 import { sql } from '@prisma/orm-family-sql/builder/runtime';
@@ -157,11 +158,13 @@ export type WebhookDelivery = {
   eventType: 'ORDER_CREATED' | 'ORDER_UPDATED' | 'ORDER_CANCELLED' | 'ORDER_REFUNDED' | 'PAYMENT_RECEIVED' | 'DELIVERY_STATUS_CHANGED' | 'MENU_UPDATED' | 'RESTAURANT_UPDATED';
   attempt: number;
   payload: any;
-  status: 'PENDING' | 'DELIVERED' | 'FAILED' | 'EXHAUSTED';
+  status: 'PENDING' | 'PROCESSING' | 'DELIVERED' | 'FAILED' | 'EXHAUSTED';
   responseStatus?: number | null;
   responseBody?: string | null;
   errorMessage?: string | null;
   nextRetryAt?: Date | null;
+  processingStartedAt?: Date | null;
+  processingToken?: string | null;
   deliveredAt?: Date | null;
   endpoint: WebhookEndpoint;
 };
@@ -699,6 +702,62 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleDestroy() {
     await dbModule.db.close();
+  }
+
+  async claimWebhookDelivery(
+    deliveryId: string,
+    leaseMs = 60_000,
+    manualRetry = false,
+  ): Promise<string | null> {
+    const token = randomUUID();
+    const now = new Date();
+    const staleBefore = new Date(now.getTime() - leaseMs);
+
+    return dbModule.db.transaction(async (tx) => {
+      const delivery = await tx.orm.public.WebhookDelivery
+        .where({ id: deliveryId })
+        .forUpdate({ skipLocked: true })
+        .first();
+
+      if (!delivery || delivery.status === 'DELIVERED') {
+        return null;
+      }
+
+      const isPending = delivery.status === 'PENDING';
+
+      const isRetryDue =
+        delivery.status === 'FAILED' &&
+        (!delivery.nextRetryAt || delivery.nextRetryAt <= now);
+
+      const isManualExhaustedRetry =
+        delivery.status === 'EXHAUSTED' && manualRetry;
+
+      const isStaleProcessing =
+        delivery.status === 'PROCESSING' &&
+        (!delivery.processingStartedAt ||
+          delivery.processingStartedAt < staleBefore);
+
+      if (
+        !isPending &&
+        !isRetryDue &&
+        !isManualExhaustedRetry &&
+        !isStaleProcessing
+      ) {
+        return null;
+      }
+
+      await tx.orm.public.WebhookDelivery
+        .where({ id: deliveryId })
+        .update({
+          status: 'PROCESSING',
+          processingStartedAt: now,
+          processingToken: token,
+          attempt: delivery.attempt + 1,
+          nextRetryAt: null,
+        });
+
+      return token;
+    });
   }
 
   async cleanDatabase() {

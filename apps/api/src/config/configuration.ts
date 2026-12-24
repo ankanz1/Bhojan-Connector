@@ -8,7 +8,7 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().url(),
 
   REDIS_HOST: z.string().default('localhost'),
-  REDIS_PORT: z.coerce.number().default(56379),
+  REDIS_PORT: z.coerce.number().default(56400),
   REDIS_PASSWORD: z.string().optional(),
   REDIS_DB: z.coerce.number().default(0),
 

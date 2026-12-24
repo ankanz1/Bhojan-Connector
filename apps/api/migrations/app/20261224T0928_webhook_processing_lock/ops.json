@@ -1,0 +1,159 @@
+[
+  {
+    "id": "dropCheckConstraint.WebhookDelivery.WebhookDelivery_status_check_68362cef",
+    "label": "Drop check constraint \"WebhookDelivery_status_check_68362cef\" on \"WebhookDelivery\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "WebhookDelivery_status_check_68362cef",
+        "table": "WebhookDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"WebhookDelivery_status_check_68362cef\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "WebhookDelivery_status_check_68362cef",
+          "public",
+          "\"public\".\"WebhookDelivery\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"WebhookDelivery_status_check_68362cef\" on \"WebhookDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"WebhookDelivery_status_check_68362cef\"",
+        "sql": "ALTER TABLE \"public\".\"WebhookDelivery\" DROP CONSTRAINT \"WebhookDelivery_status_check_68362cef\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"WebhookDelivery_status_check_68362cef\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "WebhookDelivery_status_check_68362cef",
+          "public",
+          "\"public\".\"WebhookDelivery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"WebhookDelivery_status_check_68362cef\" on \"WebhookDelivery\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.WebhookDelivery.processingStartedAt",
+    "label": "Add column \"processingStartedAt\" to \"WebhookDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "processingStartedAt",
+        "table": "WebhookDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"processingStartedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WebhookDelivery",
+          "processingStartedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"processingStartedAt\" on \"WebhookDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"processingStartedAt\"",
+        "sql": "ALTER TABLE \"public\".\"WebhookDelivery\" ADD COLUMN \"processingStartedAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"processingStartedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WebhookDelivery",
+          "processingStartedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"processingStartedAt\" on \"WebhookDelivery\""
+        }
+      },
+      {
+        "description": "verify column \"processingStartedAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "WebhookDelivery",
+          "processingStartedAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.WebhookDelivery.WebhookDelivery_status_check_0948f73e",
+    "label": "Add check constraint \"WebhookDelivery_status_check_0948f73e\" on \"WebhookDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "WebhookDelivery_status_check_0948f73e",
+        "table": "WebhookDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"WebhookDelivery_status_check_0948f73e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "WebhookDelivery_status_check_0948f73e",
+          "public",
+          "\"public\".\"WebhookDelivery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"WebhookDelivery_status_check_0948f73e\" on \"WebhookDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"WebhookDelivery_status_check_0948f73e\"",
+        "sql": "ALTER TABLE \"public\".\"WebhookDelivery\" ADD CONSTRAINT \"WebhookDelivery_status_check_0948f73e\" CHECK (\"status\" IN ('PENDING', 'PROCESSING', 'DELIVERED', 'FAILED', 'EXHAUSTED'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"WebhookDelivery_status_check_0948f73e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "WebhookDelivery_status_check_0948f73e",
+          "public",
+          "\"public\".\"WebhookDelivery\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

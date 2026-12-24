@@ -1,0 +1,62 @@
+[
+  {
+    "id": "column.public.WebhookDelivery.processingToken",
+    "label": "Add column \"processingToken\" to \"WebhookDelivery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "processingToken",
+        "table": "WebhookDelivery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"processingToken\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WebhookDelivery",
+          "processingToken"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"processingToken\" on \"WebhookDelivery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"processingToken\"",
+        "sql": "ALTER TABLE \"public\".\"WebhookDelivery\" ADD COLUMN \"processingToken\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"processingToken\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "WebhookDelivery",
+          "processingToken"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"processingToken\" on \"WebhookDelivery\""
+        }
+      },
+      {
+        "description": "verify column \"processingToken\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "WebhookDelivery",
+          "processingToken",
+          "text"
+        ]
+      }
+    ]
+  }
+]
