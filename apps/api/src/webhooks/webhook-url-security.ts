@@ -94,7 +94,19 @@ export async function validateWebhookDestination(
       throw new Error('Webhook hostname resolved to an invalid IP address');
     }
 
-    if (parsedAddress.range() !== 'unicast') {
+    // Normalize IPv4-mapped IPv6 addresses before checking their range.
+    // For example, ::ffff:127.0.0.1 must be treated as 127.0.0.1.
+    let normalizedAddress = parsedAddress;
+
+    if (parsedAddress.kind() === 'ipv6') {
+      const ipv6Address = parsedAddress as ipaddr.IPv6;
+
+      if (ipv6Address.isIPv4MappedAddress()) {
+        normalizedAddress = ipv6Address.toIPv4Address();
+      }
+    }
+
+    if (normalizedAddress.range() !== 'unicast') {
       throw new Error('Webhook hostname resolves to a non-public IP address');
     }
   }

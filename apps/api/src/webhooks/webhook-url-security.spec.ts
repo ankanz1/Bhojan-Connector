@@ -75,6 +75,42 @@ describe('validateWebhookDestination', () => {
     expect(result.addresses).toHaveLength(2);
   });
 
+  it.each([
+    '100.64.0.1',
+    '192.0.2.1',
+    '198.18.0.1',
+    '198.51.100.1',
+    '203.0.113.1',
+    '240.0.0.1',
+    '2001:2::1',
+    '2001:db8::1',
+    '2002::1',
+    '::ffff:127.0.0.1',
+    '::ffff:10.0.0.1',
+  ])('rejects special-use or mapped non-public address: %s', async (address) => {
+    const family = address.includes(':') ? 6 : 4;
+
+    mockedLookup.mockResolvedValueOnce([
+      { address, family },
+    ] as never);
+
+    await expect(
+      validateWebhookDestination('https://example.com/hook'),
+    ).rejects.toThrow('non-public IP address');
+  });
+
+  it('accepts an IPv4-mapped public IPv6 address', async () => {
+    mockedLookup.mockResolvedValueOnce([
+      { address: '::ffff:8.8.8.8', family: 6 },
+    ] as never);
+
+    const result = await validateWebhookDestination(
+      'https://example.com/hook',
+    );
+
+    expect(result.addresses).toHaveLength(1);
+  });
+
   it('rejects DNS resolution failures', async () => {
     mockedLookup.mockRejectedValueOnce(new Error('DNS failure'));
 

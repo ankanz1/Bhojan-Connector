@@ -4,6 +4,7 @@ import type { Job } from 'bullmq';
 
 import { PrismaService } from '../prisma/prisma.service.js';
 import { QUEUE_NAMES } from '../queues/queue.constants.js';
+import { sendWebhookHttpRequest } from './webhook-http-client.js';
 
 interface WebhookDeliveryJob {
   deliveryId: string;
@@ -86,28 +87,24 @@ export class WebhookProcessor extends WorkerHost {
     const maxCycleAttempts = job.opts.attempts ?? 1;
 
     try {
-      const response = await fetch(delivery.endpoint.url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent': 'Bhojan-Connector/1.0',
-          'X-Bhojan-Delivery-ID': deliveryId,
-        },
-        body: JSON.stringify(delivery.payload),
-        signal: AbortSignal.timeout(delivery.endpoint.timeoutMs),
-      });
+      const response = await sendWebhookHttpRequest(
+        delivery.endpoint.url,
+        delivery.payload,
+        deliveryId,
+        delivery.endpoint.timeoutMs,
+      );
 
-      const responseBody = (await response.text()).slice(0, 10_000);
+      const responseBody = response.body;
 
-      if (!response.ok) {
+      if (response.statusCode < 200 || response.statusCode >= 300) {
         throw new Error(
-          `Webhook returned HTTP ${response.status}: ${responseBody}`,
+          `Webhook returned HTTP ${response.statusCode}: ${responseBody}`,
         );
       }
 
       const updated = await this.updateIfOwner(ownership, {
         status: 'DELIVERED',
-        responseStatus: response.status,
+        responseStatus: response.statusCode,
         responseBody,
         errorMessage: null,
         deliveredAt: new Date(),
