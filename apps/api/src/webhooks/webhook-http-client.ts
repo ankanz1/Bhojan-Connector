@@ -5,6 +5,7 @@ import { validateWebhookDestination } from './webhook-url-security.js';
 
 export interface WebhookHttpResponse {
   statusCode: number;
+  headers: Record<string, string | string[] | undefined>;
   body: string;
 }
 
@@ -82,6 +83,7 @@ export async function sendWebhookHttpRequest(
 
     return {
       statusCode: response.statusCode,
+      headers: response.headers,
       body,
     };
   } finally {

@@ -1,4 +1,3 @@
-
 import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import type { Queue, JobsOptions } from 'bullmq';
@@ -25,8 +24,7 @@ export class WebhookQueueProducer {
       jobId,
       attempts: Math.max(1, maxRetries + 1),
       backoff: {
-        type: 'exponential',
-        delay: 1000,
+        type: 'custom',
       },
       removeOnComplete: true,
       removeOnFail: false,
@@ -39,4 +37,3 @@ export class WebhookQueueProducer {
     );
   }
 }
-
