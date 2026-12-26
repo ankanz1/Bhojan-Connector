@@ -760,6 +760,35 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  async createRestaurantWithOwner(
+    restaurantData: {
+      name: string;
+      slug: string;
+      address?: string;
+      phone?: string;
+      email?: string;
+      timezone: string;
+    },
+    userId: string,
+  ) {
+    return dbModule.db.transaction(async (tx) => {
+      const now = new Date();
+      const restaurant = await tx.orm.public.Restaurant.create({
+        ...restaurantData,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      await tx.orm.public.RestaurantMember.create({
+        restaurantId: restaurant.id,
+        userId,
+        role: 'OWNER',
+      });
+
+      return restaurant;
+    });
+  }
+
   async cleanDatabase() {
     await cleanDatabase();
   }

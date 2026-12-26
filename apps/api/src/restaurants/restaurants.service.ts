@@ -28,35 +28,26 @@ export class RestaurantsService {
       throw new ConflictException('Restaurant slug already exists');
     }
 
-    const restaurant = await this.prisma.restaurant.create({
-      data: {
-        ...validated,
-        members: {
-          create: {
-            userId,
-            role: 'OWNER',
-          },
-        },
-      },
-      include: {
-        members: {
-          where: { userId },
-          select: { role: true },
-        },
-      },
-    });
+    const restaurant = await this.prisma.createRestaurantWithOwner(
+      validated,
+      userId,
+    );
 
     return {
       ...restaurant,
-      role: restaurant.members[0]?.role,
+      role: 'OWNER',
     };
   }
 
   async findAll(userId: string) {
     const memberships = await this.prisma.restaurantMember.findMany({
       where: { userId },
-      include: {
-        restaurant: {
+    });
+
+    const restaurants = await Promise.all(
+      memberships.map(async (membership) => {
+        const restaurant = await this.prisma.restaurant.findUnique({
+          where: { id: membership.restaurantId },
           select: {
             id: true,
             name: true,
@@ -69,14 +60,15 @@ export class RestaurantsService {
             createdAt: true,
             updatedAt: true,
           },
-        },
-      },
-    });
+        });
 
-    return memberships.map((m) => ({
-      ...m.restaurant,
-      role: m.role,
-    }));
+        return restaurant
+          ? { ...restaurant, role: membership.role }
+          : null;
+      }),
+    );
+
+    return restaurants.filter((restaurant) => restaurant !== null);
   }
 
   async findById(restaurantId: string, userId: string) {
@@ -84,17 +76,22 @@ export class RestaurantsService {
       where: {
         userId_restaurantId: { userId, restaurantId },
       },
-      include: {
-        restaurant: true,
-      },
     });
 
     if (!membership) {
       throw new NotFoundException('Restaurant not found or access denied');
     }
 
+    const restaurant = await this.prisma.restaurant.findUnique({
+      where: { id: restaurantId },
+    });
+
+    if (!restaurant) {
+      throw new NotFoundException('Restaurant not found');
+    }
+
     return {
-      ...membership.restaurant,
+      ...restaurant,
       role: membership.role,
     };
   }

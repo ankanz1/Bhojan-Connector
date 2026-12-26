@@ -298,12 +298,12 @@ describe('Database Models (e2e)', () => {
       };
 
       // Test EncryptionService directly
-      const { encryptedData, iv } = await encryptionService.encryptCredentials(credentials);
+      const { encryptedData, iv, authTag } = await encryptionService.encryptCredentials(credentials);
       expect(encryptedData).toBeDefined();
       expect(iv).toBeDefined();
       expect(encryptedData).not.toBe(JSON.stringify(credentials));
 
-      const decrypted = await encryptionService.decryptCredentials(encryptedData, iv);
+      const decrypted = await encryptionService.decryptCredentials(encryptedData, iv, authTag);
       expect(decrypted).toEqual(credentials);
     });
 
@@ -314,14 +314,14 @@ describe('Database Models (e2e)', () => {
         redirectUri: 'https://app.example.com/callback',
       };
 
-      const { encryptedData, iv } = await encryptionService.encryptCredentials(credentials);
+      const { encryptedData, iv, authTag } = await encryptionService.encryptCredentials(credentials);
 
       testIntegrationCredential = await prisma.integrationCredential.create({
         data: {
           integrationId: testIntegration.id,
           encryptedData,
           iv,
-          authTag: JSON.parse(encryptedData).authTag,
+          authTag,
         },
       });
 
@@ -342,6 +342,7 @@ describe('Database Models (e2e)', () => {
       const decrypted = await encryptionService.decryptCredentials(
         credentials!.encryptedData,
         credentials!.iv,
+        credentials!.authTag,
       );
 
       expect(decrypted.clientId).toBe('client_123');

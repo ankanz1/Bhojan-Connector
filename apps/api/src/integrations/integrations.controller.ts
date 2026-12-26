@@ -4,7 +4,16 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { z } from 'zod';
 
 const createIntegrationSchema = z.object({
-  platform: z.string().min(1).max(50),
+  platform: z.enum([
+    'ZOMATO',
+    'SWIGGY',
+    'UBEREATS',
+    'DOORDASH',
+    'GRUBHUB',
+    'TALABAT',
+    'DELIVEROO',
+    'CUSTOM',
+  ]),
   externalId: z.string().min(1).max(255),
   name: z.string().min(1).max(255),
   config: z.record(z.string(), z.any()).optional(),
@@ -52,7 +61,7 @@ export class IntegrationsController {
     @Param('restaurantId') restaurantId: string,
     @Param('id') id: string,
   ) {
-    return this.integrationsService.findById(id, req.user.id);
+    return this.integrationsService.findById(restaurantId, id, req.user.id);
   }
 
   @Patch(':id')
@@ -64,7 +73,7 @@ export class IntegrationsController {
     @Body() body: UpdateIntegrationDto,
   ) {
     const validated = updateIntegrationSchema.parse(body);
-    return this.integrationsService.update(id, req.user.id, validated);
+    return this.integrationsService.update(restaurantId, id, req.user.id, validated);
   }
 
   @Delete(':id')
@@ -74,7 +83,7 @@ export class IntegrationsController {
     @Param('restaurantId') restaurantId: string,
     @Param('id') id: string,
   ) {
-    return this.integrationsService.delete(id, req.user.id);
+    return this.integrationsService.delete(restaurantId, id, req.user.id);
   }
 
   @Post(':id/credentials')
@@ -86,7 +95,7 @@ export class IntegrationsController {
     @Body() body: SetCredentialsDto,
   ) {
     const validated = setCredentialsSchema.parse(body);
-    return this.integrationsService.setCredentials(id, req.user.id, validated);
+    return this.integrationsService.setCredentials(restaurantId, id, req.user.id, validated);
   }
 
   @Get(':id/credentials')
@@ -96,7 +105,7 @@ export class IntegrationsController {
     @Param('restaurantId') restaurantId: string,
     @Param('id') id: string,
   ) {
-    return this.integrationsService.getCredentials(id, req.user.id);
+    return this.integrationsService.getCredentials(restaurantId, id, req.user.id);
   }
 
   @Post(':id/test-connection')
@@ -106,6 +115,6 @@ export class IntegrationsController {
     @Param('restaurantId') restaurantId: string,
     @Param('id') id: string,
   ) {
-    return this.integrationsService.testConnection(id, req.user.id);
+    return this.integrationsService.testConnection(restaurantId, id, req.user.id);
   }
 }

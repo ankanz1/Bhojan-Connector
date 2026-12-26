@@ -44,18 +44,30 @@ export class EncryptionService {
     return decrypted1 + decrypted2;
   }
 
-  async encryptCredentials(credentials: Record<string, unknown>): Promise<{ encryptedData: string; iv: string }> {
+  async encryptCredentials(
+    credentials: Record<string, unknown>,
+  ): Promise<{ encryptedData: string; iv: string; authTag: string }> {
     const plaintext = JSON.stringify(credentials);
     const { encrypted, iv, authTag } = await this.encrypt(plaintext);
+
     return {
-      encryptedData: JSON.stringify({ encrypted, authTag }),
+      encryptedData: encrypted,
       iv,
+      authTag,
     };
   }
 
-  async decryptCredentials(encryptedData: string, iv: string): Promise<Record<string, unknown>> {
-    const { encrypted, authTag } = JSON.parse(encryptedData);
-    const plaintext = await this.decrypt({ encrypted, iv, authTag });
+  async decryptCredentials(
+    encryptedData: string,
+    iv: string,
+    authTag: string,
+  ): Promise<Record<string, unknown>> {
+    const plaintext = await this.decrypt({
+      encrypted: encryptedData,
+      iv,
+      authTag,
+    });
+
     return JSON.parse(plaintext);
   }
 }

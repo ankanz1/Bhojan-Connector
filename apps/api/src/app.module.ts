@@ -12,6 +12,7 @@ import { fileURLToPath } from 'url';
 import { validateEnv } from './config/configuration.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { HealthModule } from './health/health.module.js';
+import { AdaptersModule } from './adapters/adapters.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
 import { RestaurantsModule } from './restaurants/restaurants.module.js';
@@ -59,6 +60,7 @@ dotenv.config({ path: envLocalPath });
     // Health checks
     TerminusModule.forRoot({ gracefulShutdownTimeoutMs: 2000 }),
     HealthModule,
+    AdaptersModule,
 
     // Authentication (before rate limiting for per-user limits)
     AuthModule,
