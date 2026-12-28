@@ -229,6 +229,44 @@ type PrismaMethods<T> = {
   }) => Promise<any>;
 };
 
+const MODEL_NAMES = {
+  user: 'User',
+  restaurant: 'Restaurant',
+  restaurantMember: 'RestaurantMember',
+  integration: 'Integration',
+  integrationCredential: 'IntegrationCredential',
+  externalOrder: 'ExternalOrder',
+  orderEvent: 'OrderEvent',
+  webhookEndpoint: 'WebhookEndpoint',
+  webhookDelivery: 'WebhookDelivery',
+  menuMapping: 'MenuMapping',
+  refreshToken: 'RefreshToken',
+} as const;
+
+type ModelTypeMap = {
+  user: User;
+  restaurant: Restaurant;
+  restaurantMember: RestaurantMember;
+  integration: Integration;
+  integrationCredential: IntegrationCredential;
+  externalOrder: ExternalOrder;
+  orderEvent: OrderEvent;
+  webhookEndpoint: WebhookEndpoint;
+  webhookDelivery: WebhookDelivery;
+  menuMapping: MenuMapping;
+  refreshToken: RefreshToken;
+};
+
+export type PrismaTransactionClient = {
+  [K in keyof ModelTypeMap]: PrismaMethods<ModelTypeMap[K]>;
+} & {
+  orm: any;
+  sql: any;
+  raw: any;
+  query: (plan: any) => Promise<any>;
+  execute: (plan: any) => Promise<any>;
+};
+
 // Tables that have both createdAt and updatedAt columns (from contract.prisma)
 const TABLES_WITH_TIMESTAMPS = new Set([
   'user',
@@ -314,18 +352,22 @@ function createModelProxy<T>(db: any, modelName: string): PrismaMethods<T> {
       if (prop === 'findUnique') {
         return async (options: { where: any; select?: any; include?: any }) => {
           const whereClause = convertWhere(options.where);
-          const result = await model.where(whereClause).first();
-          if (!result) return null;
-          return applyIncludes(result, options.include, modelName);
+          let query = model.where(whereClause);
+          if (options.include) {
+            query = applyIncludeToQuery(query, options.include);
+          }
+          return query.first();
         };
       }
 
       if (prop === 'findFirst') {
         return async (options: { where: any; select?: any; include?: any }) => {
           const whereClause = convertWhere(options.where);
-          const result = await model.where(whereClause).first();
-          if (!result) return null;
-          return applyIncludes(result, options.include, modelName);
+          let query = model.where(whereClause);
+          if (options.include) {
+            query = applyIncludeToQuery(query, options.include);
+          }
+          return query.first();
         };
       }
 
@@ -359,10 +401,12 @@ function createModelProxy<T>(db: any, modelName: string): PrismaMethods<T> {
             // Cursor support - convert to where clause
             query = query.where(convertWhere(options.cursor));
           }
+          if (options?.include) {
+            query = applyIncludeToQuery(query, options.include);
+          }
 
           // Collection is thenable - await calls toArray()
-          const results = await query.all();
-          return Promise.all(results.map((r: any) => applyIncludes(r, options?.include, modelName)));
+          return query.all();
         };
       }
 
@@ -385,7 +429,7 @@ function createModelProxy<T>(db: any, modelName: string): PrismaMethods<T> {
           }
 
           const result = await model.create(data);
-          return applyIncludes(result, options.include, modelName);
+          return refetchWithInclude(model, result, options.include);
         };
       }
 
@@ -402,7 +446,7 @@ function createModelProxy<T>(db: any, modelName: string): PrismaMethods<T> {
           const whereClause = convertWhere(options.where);
           // Prisma 8 ORM: where().update(data) returns the updated row directly
           const result = await model.where(whereClause).update(data);
-          return applyIncludes(result, options.include, modelName);
+          return refetchWithInclude(model, result, options.include);
         };
       }
 
@@ -434,7 +478,7 @@ function createModelProxy<T>(db: any, modelName: string): PrismaMethods<T> {
             }
             result = await model.create(createData);
           }
-          return applyIncludes(result, options.include, modelName);
+          return refetchWithInclude(model, result, options.include);
         };
       }
 
@@ -451,7 +495,7 @@ function createModelProxy<T>(db: any, modelName: string): PrismaMethods<T> {
           const uniqueValue = whereClause[uniqueField];
 
           const result = await model.whereUnique({ [uniqueField]: uniqueValue }).delete();
-          return applyIncludes(result, options.include, modelName);
+          return result;
         };
       }
 
@@ -584,34 +628,97 @@ function createModelProxy<T>(db: any, modelName: string): PrismaMethods<T> {
   });
 }
 
-// Helper function to apply include relations
-async function applyIncludes<T>(result: T, include: any, modelName: string): Promise<T> {
-  if (!include) return result;
+// Translate a Prisma-style include object into Prisma 8 ORM .include() calls.
+function applyIncludeToQuery(query: any, include: any): any {
+  if (!include) return query;
 
-  const populatedResult = { ...result as any };
+  let includedQuery = query;
 
   for (const [relationName, relationOptions] of Object.entries(include)) {
-    const options = relationOptions as { select?: any; };
+    if (relationOptions === false || relationOptions == null) continue;
 
-    // Handle array relations (hasMany) - these are already populated via select
-    if (Array.isArray(populatedResult[relationName])) {
-      // These are already populated via select, just remove the array wrapper
-      delete populatedResult[relationName];
-    } else if (populatedResult[relationName]) {
-      // Handle singular relations (hasOne/belongsTo)
-      if (options?.select) {
-        const selected: any = {};
-        for (const key of Object.keys(options.select)) {
-          if (options.select[key]) {
-            selected[key] = populatedResult[relationName]?.[key];
-          }
-        }
-        populatedResult[relationName] = selected;
-      }
+    if (relationOptions === true) {
+      includedQuery = includedQuery.include(relationName);
+      continue;
     }
+
+    const options = relationOptions as {
+      where?: any;
+      select?: Record<string, any>;
+      include?: any;
+      orderBy?: any;
+      take?: number;
+      skip?: number;
+    };
+
+    includedQuery = includedQuery.include(relationName, (branch: any) => {
+      let relationQuery = branch;
+
+      if (options.where) {
+        relationQuery = relationQuery.where(convertWhere(options.where));
+      }
+
+      if (options.select) {
+        const fields = Object.entries(options.select)
+          .filter(([, selected]) => selected)
+          .map(([field]) => field);
+        if (fields.length > 0) {
+          relationQuery = relationQuery.select(...fields);
+        }
+      }
+
+      if (options.orderBy) {
+        const orderBy = convertOrderBy(options.orderBy);
+        if (orderBy) {
+          relationQuery = relationQuery.orderBy(orderBy);
+        }
+      }
+
+      if (typeof options.take === 'number') {
+        relationQuery = relationQuery.limit(options.take);
+      }
+
+      if (typeof options.skip === 'number') {
+        relationQuery = relationQuery.offset(options.skip);
+      }
+
+      if (options.include) {
+        relationQuery = applyIncludeToQuery(relationQuery, options.include);
+      }
+
+      return relationQuery;
+    });
   }
 
-  return populatedResult;
+  return includedQuery;
+}
+
+// Re-read a created/updated row with its requested relations included.
+async function refetchWithInclude<T>(model: any, result: T, include: any): Promise<T> {
+  if (!include || !result) return result;
+  const row: any = Array.isArray(result) ? result[0] : result;
+  if (!row?.id) return result;
+
+  const refetched = await applyIncludeToQuery(model.where({ id: row.id }), include).first();
+  return refetched ?? result;
+}
+
+function createTransactionClient(tx: any): PrismaTransactionClient {
+  const modelProxies: Record<string, unknown> = {};
+
+  for (const [property, modelName] of Object.entries(MODEL_NAMES)) {
+    modelProxies[property] = createModelProxy(tx, modelName);
+  }
+
+  return new Proxy(tx as any, {
+    get(target, prop, receiver) {
+      if (typeof prop === 'string' && prop in modelProxies) {
+        return modelProxies[prop];
+      }
+      const value = Reflect.get(target, prop, receiver);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  }) as PrismaTransactionClient;
 }
 
 @Injectable()
@@ -693,6 +800,17 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
   async onModuleInit() {
     // Use raw SQL to verify database connection
     await dbModule.queryRawSingle('SELECT 1');
+  }
+
+  /**
+   * Execute an interactive transaction using Prisma 8's db.transaction().
+   * All model calls on the transaction client run on the same database
+   * transaction and roll back together if the callback throws.
+   */
+  async $transaction<T>(callback: (tx: PrismaTransactionClient) => Promise<T>): Promise<T> {
+    return dbModule.db.transaction(async (tx) => {
+      return callback(createTransactionClient(tx));
+    });
   }
 
   // Expose raw query method for testing

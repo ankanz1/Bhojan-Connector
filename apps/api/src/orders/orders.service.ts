@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { normalizeOrderStatus } from '../adapters/mappers/order-status.mapper.js';
 import { z } from 'zod';
 
 export const orderItemSchema = z.object({
@@ -53,7 +54,21 @@ export const createOrderSchema = z.object({
   discountAmount: z.number().int().nonnegative(),
   totalAmount: z.number().int().positive(),
   currency: z.string().default('INR'),
-  status: z.enum(['PLACED', 'CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']),
+  status: z.enum([
+    'PLACED',
+    'CONFIRMED',
+    'PREPARING',
+    'READY',
+    'OUT_FOR_DELIVERY',
+    'DELIVERED',
+    'CANCELLED',
+    'RECEIVED',
+    'ACKNOWLEDGED',
+    'READY_FOR_PICKUP',
+    'COMPLETED',
+    'REFUNDED',
+    'FAILED',
+  ]),
   platformStatus: z.string(),
   payment: paymentSchema,
   deliveryType: z.enum(['DELIVERY', 'PICKUP']),
@@ -111,42 +126,67 @@ export class OrdersService {
       throw new ForbiddenException('Integration does not belong to this restaurant');
     }
 
+    const canonicalStatus = normalizeOrderStatus(validated.status);
+    if (!canonicalStatus) {
+      throw new ConflictException(`Unsupported order status: ${validated.status}`);
+    }
+
     // Generate internal order ID
     const internalOrderId = `ORD-${Date.now()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
-    const order = await this.prisma.externalOrder.create({
-      data: {
-        ...validated,
-        restaurantId,
-        internalOrderId,
-        items: validated.items as any,
-        customer: validated.customer as any,
-        payment: validated.payment as any,
-        platformMetadata: validated.platformMetadata as any,
-        placedAt: new Date(validated.placedAt),
-        confirmedAt: validated.confirmedAt ? new Date(validated.confirmedAt) : null,
-        readyAt: validated.readyAt ? new Date(validated.readyAt) : null,
-        deliveredAt: validated.deliveredAt ? new Date(validated.deliveredAt) : null,
-        cancelledAt: validated.cancelledAt ? new Date(validated.cancelledAt) : null,
-      },
-      include: {
-        integration: {
-          select: { id: true, platform: true, name: true },
+    return await this.prisma.$transaction(async (tx) => {
+      const order = await tx.externalOrder.create({
+        data: {
+          integrationId: validated.integrationId,
+          restaurantId,
+          externalOrderId: validated.externalOrderId,
+          internalOrderId,
+          source: integration.platform,
+          status: canonicalStatus,
+          customer: validated.customer as any,
+          items: validated.items as any,
+          pricing: {
+            subtotal: validated.subtotal,
+            taxAmount: validated.taxAmount,
+            discountAmount: validated.discountAmount,
+            deliveryFee: validated.deliveryFee,
+            totalAmount: validated.totalAmount,
+            currency: validated.currency,
+          } as any,
+          delivery: {
+            type: validated.deliveryType,
+          } as any,
+          payment: validated.payment as any,
+          platformMetadata: {
+            ...(validated.platformMetadata ?? {}),
+            platformStatus: validated.platformStatus,
+          } as any,
+          receivedAt: new Date(validated.placedAt),
+          acknowledgedAt: validated.confirmedAt ? new Date(validated.confirmedAt) : null,
+          completedAt: validated.deliveredAt ? new Date(validated.deliveredAt) : null,
+          cancelledAt: validated.cancelledAt ? new Date(validated.cancelledAt) : null,
+          cancelReason: validated.cancellationReason ?? null,
         },
-      },
-    });
+        include: {
+          integration: {
+            select: { id: true, platform: true, name: true },
+          },
+        },
+      });
 
-    // Create initial order event
-    await this.prisma.orderEvent.create({
-      data: {
-        orderId: order.id,
-        eventType: 'ORDER_CREATED',
-        newStatus: order.status,
-        payload: { source: 'api' } as any,
-      },
-    });
+      // Create the initial order event in the same transaction,
+      // using the database-generated ExternalOrder ID.
+      await tx.orderEvent.create({
+        data: {
+          orderId: order.id,
+          type: 'ORDER_RECEIVED',
+          newStatus: order.status,
+          payload: { source: 'api' } as any,
+        },
+      });
 
-    return order;
+      return order;
+    });
   }
 
   async findAll(restaurantId: string, userId: string, params?: {
